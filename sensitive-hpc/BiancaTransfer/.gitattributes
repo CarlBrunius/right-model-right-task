@@ -1,0 +1,45 @@
+# =============================================================================
+# Line endings.
+#
+# This repo is worked on from Windows, macOS and Linux, and executed on the
+# secure host (Linux).  A Windows clone with core.autocrlf=true gets CRLF in the
+# working tree; a macOS or Linux clone gets LF.  For .R files that difference is
+# harmless -- R reads both, and the sync protocol hashes text as crmd5
+# (src/hash_util.R), so a line-ending conversion is deliberately NOT a content
+# difference (spec sec 5, invariant I7).  That is what lets the three operating
+# systems hold byte-different working copies of the same tracked file and still
+# agree on the baseline.
+#
+# For a SHELL SCRIPT it is not harmless.  A CRLF move.sh is inert on Linux: bash
+# takes the trailing 0x0D as part of every token, and the failure is a cascade of
+# unrelated-looking errors rather than one clear one.  And Bianca's copy does not
+# come from a git checkout -- it comes from a wharf bundle built out of the LOCAL
+# WORKING COPY, so whatever git puts in the working tree here is what runs there.
+#
+# eol=lf pins the working-tree bytes.  src/pack_transfer.R additionally refuses
+# to ship a move.sh containing a CR, so the failure is caught on the sender where
+# it is fixable, not on the receiver after the transfer has been spent.
+# --- 2026-09-02: the whole tree is LF in the working copy --------------------
+# Raw-byte content identity (SHA-256 of the file as it sits on disk) only works if
+# both hosts hold the SAME bytes. Any normalising filter in the hash pipeline is a
+# place where two platforms' text handling can diverge -- and it does: GNU sed 4.9
+# on Git-for-Windows strips BOTH carriage returns from "x
+", because the
+# Windows build translates CR in the C runtime before the regex runs. `tr -d ''`
+# is byte-oriented and safe, which is why the old crmd5 used it -- but stripping
+# EVERY CR made "AB" and "AB" one identity, so a bare CR was invisible.
+#
+# Removing the filter removes the whole class of problem, and that requires LF on
+# disk everywhere. R, RStudio and VS Code all read and write LF without complaint;
+# macOS and Linux checkouts already have it. Cost: a one-time whitespace-only diff
+# across the repo, and Windows clones stop getting CRLF.
+* text=auto eol=lf
+
+*.sh text eol=lf
+
+# The baseline manifest, for a sharper reason than tidiness.  R's readLines() on
+# Linux splits on LF only, so a CR left by a Windows text connection stays on the
+# end of every line -- which makes the header's content_hash unparseable and turns
+# the column header into "size\r".  Bianca reads this file with exactly that
+# readLines().  Pin it.
+doc/FILE_MANIFEST.tsv text eol=lf

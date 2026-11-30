@@ -1,0 +1,63 @@
+# =============================================================================
+# scenario/iris/reference/identifiers.tsv -- the M1 shape for the IRIS SCENARIO.
+#
+# AN EXAMPLE ANSWER, NOT A POLICY FILE. It configures the sec 13 name gate for a
+# SYNTHETIC cohort of 150 iris flowers, generated on Bianca by
+# scenario/iris/cycle1/00_make_specimens.R. The codes it matches were invented
+# for this tutorial and describe nobody. The shape exists to exercise the
+# matcher, not to protect anything.
+#
+# DO NOT COPY IT INTO A REAL doc/identifiers.tsv. A shape borrowed from another
+# study is a rule that looks configured and catches nothing, and that is worse
+# than the empty file it replaced: the empty file warns on every run, this one
+# would not. Writing the shape for your own cohort's ID format is the one setup
+# step nobody can do on your behalf, which is why doc/identifiers.tsv ships empty
+# and stays empty (D9), and why the tutorial makes you type your own (D14).
+#
+# CHECK YOURSELF AGAINST THIS FILE; DO NOT COPY FROM IT.
+#
+# The columns and the anchoring contract are documented in the header of
+# doc/identifiers.tsv. The short version: anchor with (^|[^A-Za-z0-9]) at the
+# front and ([^0-9]|$) at the back rather than with \b, because "_" is a word
+# character and \b never finds the boundary inside "_IRIS-SPC-" plus a serial.
+#
+# ONE SHAPE IS ENOUGH HERE, and that is a finding rather than an omission. The
+# generator mints exactly one ID format, and the same literal token is what
+# discloses on all three surfaces this protocol watches: a FILE NAME
+# (qc_outlier_<code>.png), a DIRECTORY name, and a COLUMN inside a TSV
+# (plsda_scores_per_specimen.tsv). One shape catches all three. Two candidate
+# second shapes were tried and measured against the eight cycle-1 artifacts:
+#   * an id_list-style rule for bare numbers after a count marker matched
+#     NOTHING this scenario writes, because the per-specimen table carries full
+#     codes rather than bare serials. That is precisely the "looks configured,
+#     protects nothing" failure the header of doc/identifiers.tsv warns about.
+#   * a loose "specimen" rule fired on plsda_scores_per_specimen.tsv's NAME,
+#     moving it from WITHHELD to WITHHELD-UNNAMEABLE and breaking the tutorial's
+#     own 2 / 4 / 2 arithmetic. A wider gate is not automatically a better one.
+#
+# WHAT IT DOES NOT CATCH, stated so that a later reader does not "fix" it:
+#   a fifth digit glued on the end  -- [0-9]{4} is fixed-width and the trailing
+#                                      ([^0-9]|$) refuses the extra digit
+#   an alphanumeric glued on the front -- the leading anchor refuses it
+#   iris-spc-0000 in lowercase      -- the match is case-sensitive
+# Those are the price of the house anchoring convention, which buys a clean
+# false-positive record in exchange. They are also the reason the name gate is
+# one gate of several and not the boundary: see doc/THREAT_MODEL.md.
+#
+# ONE PRACTICAL NOTE FOR YOUR OWN FILE. Keep literal example codes OUT of the
+# note column. A note carrying real codes makes the policy file match its own
+# pattern, so content_gate() reports content:M1 on the very file that configures
+# M1. Since D22 the scan DOES read doc/, and the reason your own file survives
+# that is an exemption, not an absence: doc/identifiers.tsv, doc/allowlist.tsv and
+# doc/sensitivity_overrides.tsv are exempt because their contents ARE a
+# description of what the scan looks for. Nothing else is. So a rule that trips
+# itself is inert only where it sits, and every example code in this header is
+# deliberately one of the documented misses above.
+#
+# (Until 2026-09-09 this note said "nothing content-scans doc/, so it is inert".
+# That was true when written and D22 made it false -- the same way, and in the
+# same week, as the comment beside QC_SPECIMEN in 01_plsda_mixomics.R. A comment
+# cannot check the claim it makes.)
+# =============================================================================
+name	pattern	note
+specimen_code	(^|[^A-Za-z0-9])IRIS-SPC-[0-9]{4}([^0-9]|$)	the only identifier this scenario mints: the literal IRIS-SPC- followed by a zero-padded four-digit serial, assigned by scenario/iris/cycle1/00_make_specimens.R. It discloses on three surfaces -- a file name, a directory name, and a column inside a TSV -- so one shape gates all three.

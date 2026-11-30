@@ -1,0 +1,57 @@
+# =============================================================================
+# doc/identifiers.tsv — the M1 identifier shapes for THIS project. Spec §13.
+#
+# THIS IS THE ONE FILE A NEW PROJECT MUST FILL IN. Everything else in the
+# transfer protocol has a defensible default; this does not, because an
+# identifier shape is a fact about a particular study's ID scheme and nobody
+# else can guess it. That is also why this file ships EMPTY rather than with
+# someone else's patterns: a shape copied from another study is a rule that
+# looks configured and protects nothing.
+#
+# The consequence of leaving it unconfigured is not a crash — it is that M1
+# never fires and identifier-bearing filenames travel silently. That is the
+# quiet failure this protocol exists to prevent, so:
+#
+#   file ABSENT           -> M1 is UNCONFIGURED. The outbound leg (postrun)
+#                            refuses to run. The inbound leg warns, because code
+#                            entering a secure environment is not a disclosure.
+#   file present, 0 rows  -> "this project deliberately has no ID shapes".
+#                            Allowed, warned once, and a decision on the record.
+#
+# IT IS CURRENTLY IN THE SECOND STATE. Every run will warn. That is intended for
+# a project that has not yet met its data; it is NOT an acceptable state for one
+# that has. Fill it in before the first real outbound transfer.
+#
+# Columns
+#   name     short label; findings say WHICH shape matched, because "it looks
+#            like an ID" is not actionable when someone must decide whether to
+#            rename a file.
+#   pattern  PCRE, matched against EVERY component of every path (and, on the
+#            outbound leg, against file contents). Anchor with
+#            (^|[^A-Za-z0-9]) ... ([^0-9]|$) rather than \b: "_" is a word
+#            character, so \b misses the boundary inside "_DR304".
+#   note     why this shape exists. A bare regex records the rule without the
+#            reasoning, and the next person cannot tell a deliberate pattern
+#            from a typo.
+#
+# A match is an UNCONDITIONAL hold: no threshold, no force. It can only be
+# released by a reviewed, hash-pinned row in doc/sensitivity_overrides.tsv, and
+# the tool prints that row for you when it holds something.
+#
+# WORKED EXAMPLES, from a real study, to show the shapes worth thinking about.
+# Delete them and write your own -- do not adapt these.
+#
+#   subject_code   (^|[^A-Za-z0-9])SUBJ[0-9]{3,4}([^0-9]|$)
+#                  the bare per-participant code. The obvious one.
+#   group_num      (^|[^A-Za-z0-9])(CASE|CTRL)[-_ ]?[0-9]{2,4}([^0-9]|$)
+#                  a group letter plus a number. Easy to miss because neither
+#                  half looks like an identifier on its own.
+#   seq_sample     P[0-9]{5}[-_][0-9]+
+#                  the sequencing platform's own sample id. Yours, but assigned
+#                  by someone else, and it appears in filenames you did not name.
+#   id_list        (subject|patient|case|participant)s?[-_ ]*[:=][-_ ]*[0-9]{2,4}
+#                  bare numbers after a count marker ("subjects: 304, 315").
+#                  A shape the per-code patterns all miss, and the one that
+#                  matters most for file CONTENTS rather than names.
+# =============================================================================
+name	pattern	note

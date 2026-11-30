@@ -1,0 +1,42 @@
+# Reviewed manual overrides of the automatic sensitivity gates. Spec §13.
+#
+# Every row is a DISCLOSURE DECISION. It lives in git so that each one is a diff
+# with an author, a date and a reason -- which is what such a decision is.
+#
+# A row is honoured only when path, hash AND rule all match the finding that
+# actually fired. It cannot override the denylist (spec §3): that gate is about
+# file type -- model fits, raw and derived data -- and the answer there is to
+# export a derived aggregate, not to relabel the export as reviewed.
+#
+# Columns
+#   path         exact tracked path. No globs; a wildcard override is a hole.
+#   hash         content hash (per §5 mode) of the bytes that were reviewed. A
+#                regenerated file loses its override and is re-reviewed, rather
+#                than inheriting a decision made about different content.
+#   rule         the finding this releases, spelled EXACTLY as the gate reports it:
+#                  M1:<shape>            the NAME matches an identifier shape
+#                  M2:small_count        the NAME carries a sub-threshold count
+#                  content:M1:<shape>    the CONTENTS do -- note the prefix
+#                  content:M2:small_count
+#                  allowlist             results/ file no allowlist rule admits.
+#                                        The report calls this hold "default-deny";
+#                                        the key to write here is "allowlist".
+#                A NEW and different finding on the same file is not covered.
+#   reviewed_by  who decided.
+#   reviewed_on  ISO date.
+#   rationale    why. A row without one is ignored, loudly.
+#
+# YOU DO NOT WRITE THESE BY HAND. When a gate holds a file, the tool prints the
+# row for it -- exact path, current hash, exact rule key -- with the two fields that
+# are a judgement left as <<your name>> and <<why...>>. Paste it here and replace
+# both. A row that still contains "<<" is IGNORED, loudly: a suggestion is where a
+# decision starts, not the decision.
+#
+# See src/overrides.R for the full contract, and doc/THREAT_MODEL.md for what the
+# gates do and do not claim.
+#
+# THIS FILE IS EMPTY, AND THAT IS THE RIGHT STARTING STATE. An override file
+# shipped with rows in it teaches that overriding is routine. It is not: every row
+# here is a place where a human overruled a gate, and the file should stay short
+# enough that reading all of it is reasonable.
+path	hash	rule	reviewed_by	reviewed_on	rationale

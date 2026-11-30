@@ -55,7 +55,7 @@ What each track does now, next and later: [`ROADMAP.md`](ROADMAP.md). The slides
 |---|---|
 | `router/` | The routing rules (classes a-d, decision order, blinding rules) and the plan for a router |
 | `distributor/` | llm-relay, a working delegation loop in R (Qwen through opencode writes, Claude Opus reviews), with its design documents, tests and results |
-| `sensitive-hpc/` | What BiancaTransfer does and the plan for this track |
+| `sensitive-hpc/` | What BiancaTransfer does and the plan for this track; a copy of BiancaTransfer itself in `sensitive-hpc/BiancaTransfer/` |
 | `guardrails/` | An inventory of the guards in use and the plan to test them |
 | `slides/` | The pitch slide and the tracks deck |
 | `ROADMAP.md` | Now, next and later for each track |

@@ -1,0 +1,85 @@
+# =============================================================================
+# scenario/iris/reference/allowlist.tsv -- the OUTBOUND allowlist for the IRIS
+# SCENARIO, as it should look at Appendix A of the tutorial. (That exercise was
+# step 9 until 2026-09-06, when it moved out of the main arc; the tutorial now
+# has a different step 9, so an unqualified "step 9" here points at the wrong
+# thing.)
+#
+# AN EXAMPLE ANSWER, NOT A POLICY FILE. These two rows are decisions about two
+# files a synthetic 150-flower analysis writes. They were invented for this
+# tutorial and they protect nothing. DO NOT COPY THEM INTO A REAL
+# doc/allowlist.tsv: an allowlist row admits a class of file that some other
+# study produced, and it says nothing at all about yours. doc/allowlist.tsv ships
+# empty and stays empty (D9); the tutorial has you write your own rows and check
+# them here (D14).
+#
+# CHECK YOURSELF AGAINST THIS FILE; DO NOT COPY FROM IT.
+#
+# WHERE THIS FITS. Appendix A flips gate_mode from review to allowlist while this
+# table is still empty, and every file in results/ is withheld. That is
+# default-deny working as designed, not a fault to work around. These two rows
+# are what then lets the two intended-shareable artifacts out -- and only those
+# two.
+#
+# WHAT IT DELIBERATELY DOES NOT ADMIT, because "and nothing else" is the design:
+#
+#   results/model_summary.txt   remediated at step 6, so no detector flags it any
+#       more -- and it STILL does not travel. Under default-deny, "nothing
+#       objected" is not "a rule admits it", and that gap is the whole lesson of
+#       Appendix A. If you decide the file may go, that is a row you write and sign,
+#       not one you inherit from this example.
+#   results/tuning_note.txt     carries the reviewed content:M2 override written
+#       at step 6. An override clears the gate it NAMES and no other, so under
+#       gate_mode = allowlist this file must also be admitted here or by a second
+#       overrides row with rule = "allowlist". The second row is the right
+#       instrument: it pins one reviewed file to its exact bytes, where a pattern
+#       would admit every future file of the same shape unreviewed.
+#   anything cycle 2 writes     nobody has looked at it yet. New outputs being
+#       default-denied until someone reviews them is the mechanism working, not a
+#       gap to pre-empt with a wider pattern.
+#
+# WHY THESE READ AS ONE-FILE RULES, when doc/allowlist.tsv says a pattern admits
+# a CLASS and a single reviewed file belongs in doc/sensitivity_overrides.tsv.
+# The distinction that matters is not "one file versus many", it is what the
+# decision is ABOUT. An override is pinned to bytes, so it lapses the moment the
+# file is regenerated -- correct for a one-off ruling about specific content
+# (tuning_note.txt's retained-component count), and a treadmill for an artifact a
+# script rewrites on every single run. Both files below are rewritten by
+# 01_plsda_mixomics.R every time it runs, so the durable statement is about the
+# artifact rather than about one set of bytes. The class each rule names is
+# narrow on purpose: "this named artifact, from this named script". A new
+# artifact then needs a new reviewed row, which is the reviewable act.
+#
+# THE FIGURE RULE IS A DECISION, AND HERE IS THE REASONING. The obvious rule is
+# "[.]png$" -- it is what src/tests/fixtures/allowlist.tsv uses, and it is what
+# the caveat at the bottom of doc/allowlist.tsv warns about. The name gate reads
+# names and nothing reads pixels, so admitting by extension admits every figure
+# this project will ever write, sight unseen. plsda_scores.png is exactly the
+# file that caveat is about: plotIndiv draws ONE POINT PER SPECIMEN, so the
+# figure carries the whole cohort's geometry with nothing in its name to say so.
+# Naming the one figure instead of the extension does not make it safe. It bounds
+# the admission to a figure a human has actually opened, and makes the next
+# figure a new row rather than a free ride. SOMEONE MUST STILL LOOK: postrun
+# reports it under "CONTENTS NOT SCANNABLE" on the Bianca console and under
+# "Admitted by extension, not by review" in the REVIEW.md that travels, for
+# precisely this reason.
+#
+# Columns, anchoring, and the class-versus-one-file distinction are documented in
+# the header of doc/allowlist.tsv. The short version: the pattern is matched
+# against the whole tracked path, not just the basename, so anchor both ends --
+# "_stats[.]tsv$" is a rule and ".*" is a hole, and (^|/) pins the start of a
+# path component so a rule cannot be satisfied by a substring in the middle of a
+# longer name. Both rules below were probed against the near misses that anchoring
+# is there to refuse: xvip_table.tsv, vip_table_per_specimen.tsv,
+# vip_table.tsv.bak, my_plsda_scores.png and plsda_scores.png.old are all denied.
+#
+# ONE ENGINE NOTE, measured rather than assumed. Unlike an identifier shape, an
+# allowlist pattern is matched with R's DEFAULT regex engine, not PCRE
+# (src/postrun.R calls grepl(re, path) with no perl = TRUE). Lookarounds
+# therefore do not compile: a row carrying one is dropped with a warning and
+# admits nothing, which fails closed but is not what you meant to write. Stick to
+# character classes, alternation and anchors, as both rules below do.
+# =============================================================================
+pattern	rationale	reviewed_by	reviewed_on
+(^|/)vip_table[.]tsv$	feature-level variable-importance table written by 01_plsda_mixomics.R: the top 20 rows of a ranking over 100 PREDICTORS, of which 96 are the generator's noise columns. It has no specimen dimension by construction, so no row can be traced back to a flower, whatever its length.	Scenario Reference	2026-09-05
+(^|/)plsda_scores[.]png$	the model score plot written by 01_plsda_mixomics.R. Admitted BY NAME, since nothing reads pixels: it draws one point per specimen, so it is SCREENED, NOT CLEARED, and a human must open it before the bundle leaves Bianca.	Scenario Reference	2026-09-05

@@ -1,0 +1,21 @@
+# =============================================================================
+# src/tests/fixtures/allowlist.tsv — outbound allowlist FOR THE TEST SUITE ONLY.
+#
+# Same reasoning as fixtures/identifiers.tsv: the suite must not depend on the
+# host project's policy. A real allowlist is a list of decisions about one study's
+# outputs, a fresh project's is legitimately EMPTY, and the rationales describe the
+# files they admit — so a suite that read the live one could neither run on the
+# template nor be published.
+#
+# These patterns are chosen to exercise the classifier, not to protect anything:
+#   * a prefix rule and a suffix rule, so both anchoring styles are covered
+#   * one rule admitting by EXTENSION alone, which postrun must report separately
+#     as "admitted by extension, not by review"
+#   * nothing matching results/notes_freetext.txt, which the suite relies on to
+#     stay withheld — that file is how default-deny is tested
+# =============================================================================
+pattern	rationale	reviewed_by	reviewed_on
+(^|/)SYN_[^/]*$	synthetic/shuffled export, no real subject rows by construction	Test Fixture	2026-09-02
+(^|/)summary_[^/]*[.]txt$	model SUMMARIES -- rankings and fit statistics, not per-sample scores	Test Fixture	2026-09-02
+_stats[.]tsv$	aggregate statistics table, no subject dimension	Test Fixture	2026-09-02
+[.]png$	FIGURE -- admitted by extension, NOT by review; see the caveat in doc/allowlist.tsv	Test Fixture	2026-09-02

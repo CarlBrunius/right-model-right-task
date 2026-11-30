@@ -11,7 +11,7 @@ Four tracks that together decide which AI model may see a task and who does the 
 |---|---|---|---|
 | 1 Router | `router/` | rules written, no code | a classifier, a labelled synthetic task set, a scorecard |
 | 2 Distributor | `distributor/` | working R code (llm-relay), Windows only | a portable Python loop; cost and quality measurements |
-| 3 Sensitive HPC | `sensitive-hpc/` | a separate tool (BiancaTransfer), described here | an inventory, a guideline, a template repository |
+| 3 Sensitive HPC | `sensitive-hpc/` | working tool (BiancaTransfer: base R and bash), copied into `sensitive-hpc/BiancaTransfer/` | an inventory, a guideline, a template repository |
 | 4 Guardrails | `guardrails/` | guards in `distributor/guard/` and `distributor/relay/node/` | an inventory, red-team tests, a portable kit |
 
 The plan for each track: `ROADMAP.md`. Each track's README has its own "Now / Next / Later" list.
@@ -46,7 +46,10 @@ The plan for each track: `ROADMAP.md`. Each track's README has its own "Now / Ne
   prompts in `distributor/relay/prompts/`. A Python port should keep the loop's rules (tests decide when a round is
   done; a gate scans everything before it goes to a model; every stop writes a plain-language briefing), not its
   Windows plumbing.
-- **Sensitive HPC:** read `sensitive-hpc/README.md`.
+- **Sensitive HPC:** read `sensitive-hpc/README.md`, then `sensitive-hpc/BiancaTransfer/AGENTS.md` before changing
+  anything in that folder: it has its own rules (base R 3.6.0 and bash 4.2 floors, the full test suite from a path
+  with no space in it: `Rscript src/tests/run_tests.R` from `sensitive-hpc/BiancaTransfer/`, which should end
+  `0 failed`).
 - **Guardrails:** read `guardrails/README.md`; the guard code is `distributor/guard/oc_data_guard.js` (an opencode
   plugin) and `distributor/relay/node/gate_scan.mjs` (the relay's send gate).
 

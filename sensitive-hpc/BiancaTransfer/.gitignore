@@ -1,0 +1,96 @@
+# =============================================================================
+# BiancaTransfer -- .gitignore
+#
+# Two jobs, and the first one matters more than the second:
+#
+#   1. A PATTERN BACKSTOP for regulated data. The protocol's own denylist
+#      (deny_ext in sync.conf) already refuses these inside a tracked directory,
+#      but git is a second, independent route out of a secure environment and it
+#      does not consult sync.conf. Belt and braces, deliberately.
+#   2. Keeping host-local and regenerable state out of a shared repo.
+# =============================================================================
+
+# ============ never commit: regulated data and model fits ============
+# Mirrors deny_ext in sync.conf. If you add an extension there, add it here too --
+# they are enforced by different machinery and neither knows about the other.
+results_sensitive/
+raw_data/
+data_raw/
+*.rds
+*.RData
+*.rda
+*.qs
+*.qza
+*.biom
+*.fastq
+*.fastq.gz
+*.bam
+*.sam
+*.cram
+*.h5
+*.hdf5
+*.feather
+*.parquet
+*.xlsx
+*.xls
+*.xlsm
+
+# ============ received results ============
+# results/ is Bianca-owned. On the workstation it holds output that came back
+# through the review-back leg -- received, not authored here. Two reasons it stays
+# out of git, and the first is the one that matters:
+#
+#   1. The outbound gate answers "may this leave Bianca". That is a DIFFERENT
+#      release decision from "may this sit on a shared remote", and REVIEW.md says
+#      so in its own words: screened, not cleared -- you are the release decision.
+#      Passing the gate is not consent to publish.
+#   2. It is regenerable from the analysis, and it grows at every exchange.
+#
+# The baseline still covers it: results/ is in track_dirs and doc/FILE_MANIFEST.tsv
+# IS committed, so git keeps the paths, modes and hashes without the bytes. Which
+# sets the test for whether even that is safe -- if your results PATHS would not
+# clear the sec 13 name gate, they do not belong in a shared remote either, and
+# then neither does the manifest that lists them.
+results/
+
+# ============ editor / host state ============
+.Rproj.user/
+.Rhistory
+.Ruserdata
+*.Rproj
+Rplots.pdf
+
+# ============ Claude internal (worktrees, jobs, session state) ============
+.claude/
+
+# ============ the sync baseline ============
+# doc/FILE_MANIFEST.tsv IS tracked: it is paths, modes, hashes and sizes, so its
+# history in git makes every exchange reviewable. Check before you rely on that in
+# a project of your own -- a path can itself be disclosive, which is exactly what
+# the sec 13 name gate is for. If your paths do not clear that gate, they do not
+# belong in git either.
+#
+# The per-epoch archive stays out: regenerable, host-local, and on a host with git
+# the log is the better history. Bianca keeps its own copy, where there is no git.
+doc/manifest_archive/
+doc/.FILE_MANIFEST.tsv.corrupt
+doc/.manifest.tmp*
+
+# ============ ephemeral / untracked work areas ============
+# archive/ holds the transfer journal and the backups of overwritten bytes; wharf/
+# is the hand-carry staging area. Both are per-host operational state: meaningless
+# on the other machine, and they grow without bound.
+archive/
+wharf/
+
+# ============ devel/rehearsal/ ============
+# The tutorial-capture harness (see T-31). Development scaffolding, not part of the
+# tool: it drives synthetic project trees on a workstation to re-capture the
+# scenario's console blocks, and never runs on Bianca.
+#
+# NOTE THE ASYMMETRY INSIDE devel/, because it is deliberate and easy to misread as
+# an oversight. devel/reviews/ IS tracked — an adjudication is evidence for a
+# decision in DECISIONS.md and has to survive. devel/rehearsal/ is a tool for
+# producing something else, and what it produces (the captured blocks) is what gets
+# committed. So devel/ as a whole is NOT ignored; only this subtree is.
+devel/rehearsal/

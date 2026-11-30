@@ -1,0 +1,35 @@
+# =============================================================================
+# src/tests/fixtures/identifiers.tsv — M1 shapes FOR THE TEST SUITE ONLY.
+#
+# The suite used to read the project's own doc/identifiers.tsv. That coupled every
+# M1 assertion to one particular study's ID scheme, with two consequences that
+# only became visible when the tooling was lifted out into a template:
+#
+#   1. A fresh project legitimately ships doc/identifiers.tsv with ZERO rows --
+#      "this project has not met its data yet" is a real and declared state. A
+#      suite that needs it filled in cannot run on the template it ships as.
+#   2. Real identifier shapes are themselves disclosive. They say what a live
+#      cohort's ID format looks like. Baking them into a public test suite defeats
+#      the gate they configure, through the one channel the gate does not watch.
+#
+# So the shapes here are invented, and deliberately unlike anyone's. They exist to
+# exercise the matcher, not to protect anything. Do NOT copy them into a real
+# doc/identifiers.tsv -- a shape borrowed from elsewhere is a rule that looks
+# configured and catches nothing.
+#
+# They are chosen to cover the cases that have actually caused defects:
+#   * a bare code (the obvious one)
+#   * a composite site/group/number code (matches more than one shape at once)
+#   * a group label plus a number, where neither half is an identifier alone
+#   * an id assigned by an external platform, appearing in names you did not write
+#   * a compartment/group token with no digits in it at all
+#   * a bare list after a count marker -- the shape every per-code pattern misses,
+#     and the one that matters most for file CONTENTS rather than names
+# =============================================================================
+name	pattern	note
+subject_code	(^|[^A-Za-z0-9])SUBJ[0-9]{3,4}([^0-9]|$)	bare per-participant code
+site_code	ACME[-/_ ]?[A-Za-z]{2,4}[-/_ ]?(CASE|CTRL)[-/_ ]?[0-9]{1,4}	full site/group/number participant code
+group_num	(^|[^A-Za-z0-9])(CASE|CTRL)[-_ ]?[0-9]{2,4}([^0-9]|$)	group label plus subject number
+seq_sample	P[0-9]{5}[-_][0-9]+	sequencing platform's own sample id
+sample_tok	(^|[^A-Za-z0-9])(GUT|RESP)[/_-](CASE|CTRL)	compartment/group sample token, no digits
+id_list	(subject|patient|case|participant)s?[-_ ]*[:=][-_ ]*[0-9]{2,4}	bare numbers after a count marker

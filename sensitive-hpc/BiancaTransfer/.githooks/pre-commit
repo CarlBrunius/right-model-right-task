@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# =============================================================================
+# .githooks/pre-commit — refuse to commit a CONFIGURED policy file.
+#
+# D9 has the three policy files ship EMPTY: "a shape or a rule copied from
+# another study looks configured and protects nothing, which is worse than an
+# empty file that warns." Until 2026-09-07 that lived in prose only. Nothing
+# stopped a filled doc/identifiers.tsv reaching a commit, and one was found
+# modified in a clone with push access -- synthetic that time, so no disclosure,
+# but the shipped-template failure it would have caused is permanent (D13: a
+# string committed now survives its own later deletion).
+#
+# CLAUDE.md says genuine hard constraints belong in hooks and permissions, not
+# prose. This is the prose becoming a hook.
+#
+# WHAT THIS IS NOT: a gate on the operator. A downstream project MUST fill
+# doc/identifiers.tsv -- that is the whole point of the M1 gate, the tutorial's
+# step 2 has the reader do it, and the self-diagnosing tripwire only fires
+# because the file starts empty. So this protects what THIS REPOSITORY SHIPS and
+# nothing else.
+#
+# ENABLE IT (per clone, in a development clone only):
+#     git config core.hooksPath .githooks
+# There is no way to ship this on: core.hooksPath lives in .git/config, which no
+# clone inherits. That is the correct default -- a downstream user who filled
+# their policy files and then could not commit them would be right to be angry.
+# install.sh must NOT set it, for the same reason.
+#
+# CHECK ONE FILE BY HAND, without staging anything:
+#     bash .githooks/pre-commit doc/identifiers.tsv
+#
+# `git commit --no-verify` bypasses this, as it bypasses every pre-commit hook,
+# and there is nothing a hook can do about that. It is the wrong instrument here:
+# if a policy file genuinely must ship configured, that is a change to D9 and
+# belongs in doc/DECISIONS.md, not in a flag on one commit.
+# =============================================================================
+set -euo pipefail
+
+# The three files, as repo-relative paths. INDEX MODE MATCHES THESE EXACTLY, and
+# that exactness is load-bearing: scenario/iris/reference/identifiers.tsv is
+# tracked, is legitimately full of rows, and must never be judged. A basename
+# rule here would refuse the commit that ships the tutorial's own answer key.
+POLICY_PATHS="doc/identifiers.tsv
+doc/allowlist.tsv
+doc/sensitivity_overrides.tsv"
+
+# ONE rule in both modes, matched exactly. A basename rule was written first, so
+# that a temp copy could be checked under test, and it was wrong: pointed at
+# scenario/iris/reference/identifiers.tsv it refused the tutorial's own answer
+# key and then explained the refusal with a sentence that is FALSE of that file
+# ("hands every future clone a pre-configured live policy file"). A gate whose
+# reason does not hold for the thing it just blocked teaches operators to stop
+# reading the reason. The tests run the hook with the working directory set to a
+# fixture root instead, which needs no second matching rule.
+# Non-comment, non-blank lines. awk OPENS THE FILE ITSELF rather than reading a
+# pipe: see the SIGPIPE note in CLAUDE.md, and test_move_sh.R's lint, which this
+# file is included in. `NF` is 0 for a whitespace-only line under the default
+# field separator, so blank and whitespace-only lines are not rows -- and a
+# comment-only change to a shipped file must never be refused.
+rows_in() {  # $1 = a readable file
+  awk '!/^#/ && NF { c++ } END { print c + 0 }' "$1"
+}
+
+# One row is the header. Every one of the three ships with exactly that, so a
+# "must be zero bytes" rule would have refused the shipped tree on its first
+# commit and the hook would have been switched off the same day.
+HEADER_ROWS=1
+
+refuse() {  # $1 = path as the operator sees it, $2 = row count
+  cat >&2 <<EOF
+HALT: $1 carries $(( $2 - HEADER_ROWS )) configured row(s) beyond its header.
+
+  D9: the three policy files ship EMPTY, because a shape or a rule copied from
+  another study looks configured and protects nothing -- which is worse than an
+  empty file that warns. Committing this one hands every future clone a
+  pre-configured LIVE policy file, and D13 applies: the string survives its own
+  later deletion.
+
+  If you are configuring this project to run:  keep the file, unstage it.
+      git restore --staged $1
+  If you are a downstream project and want your policy files in YOUR history:
+      git config --unset core.hooksPath
+  If D9 itself should change, that is a decision for doc/DECISIONS.md.
+EOF
+}
+
+# A here-string, NOT a pipe into grep -q. `... | grep -q` is the SIGPIPE trap
+# CLAUDE.md describes and test_move_sh.R lints for; `<<<` has no writer to kill.
+matches_exact() { grep -Fxq -- "$1" <<< "$POLICY_PATHS"; }
+
+BAD=0
+
+if [ "$#" -gt 0 ]; then
+  # --- argument mode: judge the files named, on disk -------------------------
+  # Paths are repo-relative, exactly as in index mode, so
+  #   bash .githooks/pre-commit doc/identifiers.tsv
+  # answers the same question a commit would.
+  for p in "$@"; do
+    matches_exact "$p" || continue
+    # An absent path is not a refusal. git stages deletions, and removing a
+    # policy file is the one direction D9 actually wants.
+    [ -f "$p" ] || continue
+    n="$(rows_in "$p")"
+    if [ "$n" -gt "$HEADER_ROWS" ]; then refuse "$p" "$n"; BAD=1; fi
+  done
+else
+  # --- index mode: judge what is actually staged ----------------------------
+  # ACM excludes deletions for the reason above. The staged CONTENT is what gets
+  # committed, not the working tree, so each file is read out of the index with
+  # `git show :path` -- a working copy the operator has since edited is not what
+  # this hook is judging.
+  STAGED="$(git diff --cached --name-only --diff-filter=ACM)"
+  [ -n "$STAGED" ] || exit 0
+  TMP="$(mktemp)"
+  trap 'rm -f -- "$TMP"' EXIT
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    matches_exact "$p" || continue
+    git show ":$p" > "$TMP"
+    n="$(rows_in "$TMP")"
+    if [ "$n" -gt "$HEADER_ROWS" ]; then refuse "$p" "$n"; BAD=1; fi
+  done <<< "$STAGED"
+fi
+
+[ "$BAD" -eq 0 ] || exit 1
+exit 0

@@ -1,9 +1,15 @@
 # Track 3: Sensitive HPC (code in, results out)
 
 **State: in place for one cluster.** BiancaTransfer moves files between a workstation and a NAISS/UPPMAX Bianca
-project, with disclosure gates on the outbound leg, and includes a worked example on the iris data set. It is a
-separate repository, `NBISweden/BiancaTransfer`, which goes public once its own pre-publication check is done; until
-then, ask Carl for access. Its tutorial walks through the iris example.
+project, with disclosure gates on the outbound leg, and includes a worked example on the iris data set. **A copy is
+in this repository: [`BiancaTransfer/`](BiancaTransfer/README.md)** (a snapshot of its `main`, 2026-12-01, without
+the maintainer's history). Its own repository, `NBISweden/BiancaTransfer`, goes public once its pre-publication check
+is done.
+
+**Start here on the day:** [`BiancaTransfer/scenario/iris/LAPTOP.md`](BiancaTransfer/scenario/iris/LAPTOP.md) runs
+the iris walkthrough on one laptop, with two folders playing the workstation and "Bianca". You need R, bash 4 or newer
+and the `mixOmics` package. Known bugs and the plans: the end of
+[`BiancaTransfer/README.md`](BiancaTransfer/README.md). Agents: [`BiancaTransfer/AGENTS.md`](BiancaTransfer/AGENTS.md).
 
 ```
 Workstation ──► bundle in ──► secure cluster ──► results out
@@ -20,7 +26,7 @@ data; the data stay inside.
 
 ## Now / next / later
 
-- **Now (the day):** run the iris walkthrough with a laptop as "Bianca"; an inventory of other approaches (how do
+- **Now (the day):** run the iris walkthrough with a laptop as "Bianca" (`BiancaTransfer/scenario/iris/LAPTOP.md`); an inventory of other approaches (how do
   others move code in and results out?); start a guideline and template repository.
 - **Next:** benchmark the approaches; the guideline and template repository; port BiancaTransfer to Python.
 - **Later:** one super-repository and procedure; expand from Bianca to NAISS Sens.
@@ -33,5 +39,5 @@ Add one row per approach you know of. Synthetic or public descriptions only.
 
 | Approach | Cluster or environment | Code in | Results out | Who reviews the output | Link |
 |---|---|---|---|---|---|
-| BiancaTransfer | UPPMAX Bianca (NAISS) | hash-checked bundle, dry run first | outbound gate (IDs, small counts, file types) + a person | the project owner | `NBISweden/BiancaTransfer` (public after its pre-publication check) |
+| BiancaTransfer | UPPMAX Bianca (NAISS) | hash-checked bundle, dry run first | outbound gate (IDs, small counts, file types) + a person | the project owner | [`BiancaTransfer/`](BiancaTransfer/README.md) here; `NBISweden/BiancaTransfer` (public after its pre-publication check) |
 | | | | | | |

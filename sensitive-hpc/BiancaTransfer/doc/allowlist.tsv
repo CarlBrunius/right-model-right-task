@@ -1,0 +1,46 @@
+# =============================================================================
+# doc/allowlist.tsv — the OUTBOUND allowlist for THIS project. Spec §13.
+#
+# Used only when gate_mode = allowlist. In that mode a file in a non-push
+# directory (results/) must match a rule here to leave the secure host, on top of
+# clearing every detector. This table IS the disclosure policy.
+#
+# THIS FILE IS EMPTY, AND THAT MEANS NOTHING IS ADMITTED. Under gate_mode =
+# allowlist every results/ file is held. That is default-deny working as designed,
+# not a fault to be worked around. A new project runs gate_mode = review until it
+# knows what it emits, and tightens to allowlist once its outputs have stabilised
+# — at which point the rules below are written from files that actually exist,
+# rather than guessed.
+#
+# WHY THIS IS A FILE AND NOT CODE. It used to be a data.frame inside
+# src/postrun.R, carrying one study's patterns and rationales. Policy in the tool
+# is wrong in the same way a hardcoded identifiers.tsv would be, and worse in
+# direction: an identifier list that is wrong fails CLOSED, an allowlist that is
+# wrong lets something out. It also made the tool unshareable, because a rationale
+# describes the study it came from.
+#
+# Columns
+#   pattern      PCRE matched against the tracked path (not just the basename).
+#                Anchor it: "_stats[.]tsv$" is a rule, ".*" is a hole. A pattern
+#                that does not compile is dropped, loudly — grepl() aborting
+#                mid-classification would be worse.
+#   rationale    WHY this class of file is safe to release. A bare regex records
+#                the decision without the reasoning, and the next person cannot
+#                tell a deliberate rule from a typo. Say what the file contains
+#                and what makes it non-disclosive — "aggregate, no subject
+#                dimension" is a reason; "needed for the paper" is not.
+#   reviewed_by  who decided.
+#   reviewed_on  ISO date.
+#
+# A rule admits a CLASS of file. To release one specific file that no class covers,
+# do not widen a pattern — add an exact-path row with rule = "allowlist" to
+# doc/sensitivity_overrides.tsv, which pins the decision to those exact bytes so a
+# regenerated file is re-reviewed instead of inheriting the ruling.
+#
+# THE FIGURE CAVEAT, worth reading before writing a rule like "[.]png$". Admitting
+# by extension is admitting without review: the name gate reads names and nothing
+# reads pixels, so a figure can carry one point per subject with nothing in its
+# name to say so. postrun lists such files separately in REVIEW.md for exactly
+# this reason. If you write that rule, someone must still look.
+# =============================================================================
+pattern	rationale	reviewed_by	reviewed_on
