@@ -2,8 +2,8 @@
 
 **State: in place for one cluster.** BiancaTransfer moves files between a workstation and a NAISS/UPPMAX Bianca
 project, with disclosure gates on the outbound leg, and includes a worked example on the iris data set. It is a
-separate repository, made public for the hackathon: clone it with
-`git clone https://github.com/NBISweden/BiancaTransfer.git`. Its tutorial walks through the iris example.
+separate repository, `NBISweden/BiancaTransfer`, which goes public once its own pre-publication check is done; until
+then, ask Carl for access. Its tutorial walks through the iris example.
 
 ```
 Workstation ──► bundle in ──► secure cluster ──► results out
@@ -33,5 +33,5 @@ Add one row per approach you know of. Synthetic or public descriptions only.
 
 | Approach | Cluster or environment | Code in | Results out | Who reviews the output | Link |
 |---|---|---|---|---|---|
-| BiancaTransfer | UPPMAX Bianca (NAISS) | hash-checked bundle, dry run first | outbound gate (IDs, small counts, file types) + a person | the project owner | https://github.com/NBISweden/BiancaTransfer |
+| BiancaTransfer | UPPMAX Bianca (NAISS) | hash-checked bundle, dry run first | outbound gate (IDs, small counts, file types) + a person | the project owner | `NBISweden/BiancaTransfer` (public after its pre-publication check) |
 | | | | | | |
