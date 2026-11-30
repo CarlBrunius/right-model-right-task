@@ -1,0 +1,16 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "shell": "{env:LOCALAPPDATA}\\Programs\\Git\\bin\\bash.exe",
+  "permission": {
+    "external_directory": "deny"
+  },
+  "provider": {
+    "scilifelab": {
+      "models": {
+        "Qwen/Qwen3.8-27B": {
+          "limit": { "context": 262144, "output": 65536 }
+        }
+      }
+    }
+  }
+}

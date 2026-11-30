@@ -1,0 +1,11 @@
+# Local state stays out of git: it records file paths or kinds of unpublished content.
+# The guard's log and allow list, and the routing decision log, live in %LOCALAPPDATA%\llm-relay\.
+*.log
+oc_data_guard_allow.tsv
+decisions.tsv
+# Quota-check runs and review workspaces
+quota_check/logs/
+quota_check/work/
+# Pipeline runs and workspaces (Stage 2)
+runs/
+work/

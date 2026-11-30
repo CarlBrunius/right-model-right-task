@@ -1,0 +1,1 @@
+Carl answered: see ANSWER.md in your working dir. Re-route your open findings in light of his answer; same output sections; end with the VERDICT line. Every problem you report is a tagged finding; a finding stays open, tagged, until it is fixed or his answer settles it.

@@ -1,0 +1,17 @@
+# R and renv
+.Rhistory
+distributor/renv/library/
+distributor/renv/staging/
+# Python
+__pycache__/
+.venv/
+*.pyc
+# secrets and local state
+.env
+*.key
+auth.json
+# OS and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

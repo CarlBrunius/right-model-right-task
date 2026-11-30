@@ -1,0 +1,5 @@
+# Git Bash scripts must keep LF line endings (core.autocrlf would turn them into CRLF on checkout)
+*.sh text eol=lf
+*.mjs text eol=lf
+# Fixtures that test CRLF and encoding handling must keep their exact bytes
+relay/tests/testthat/fixtures/** -text

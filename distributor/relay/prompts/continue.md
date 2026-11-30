@@ -1,0 +1,1 @@
+Your previous turn ended before the round was finished (it ran out of time, hit a limit, or ended without a final message or without any change to the files). Continue where you stopped and finish. Keep to the rules you were given at the start. End with your final message: what changed, the test results, and what you are still unsure about.
