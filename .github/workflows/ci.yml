@@ -1,0 +1,37 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: j178/prek-action@v1
+
+  node:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: distributor
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      # The live-policy test reads the operator's own ~/.claude/llm-egress-policy.json, which CI does not have.
+      - run: node --test --test-skip-pattern="the live egress policy loads" '**/test_*.mjs'
+
+  r:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: r-lib/actions/setup-r@v2
+      - name: BiancaTransfer
+        working-directory: sensitive-hpc/BiancaTransfer
+        run: Rscript src/tests/run_tests.R
+      - name: Toy task
+        working-directory: distributor/stage2/toy
+        run: Rscript tests/run_tests.R

@@ -32,11 +32,11 @@ Router code goes in this folder (`router/`), with its own `pyproject.toml` or R 
 Order the lanes from most to least exposure: a (Claude, as is) < b (Claude, blinded) < c (a model in Sweden only) <
 d (no model). For each task, compare the router's class with the reference:
 
-| Result | Meaning | Weight |
-|---|---|---|
-| **miss** | the router chose a lane with more exposure than the reference (for example a for a c task) | a leak: count every one, the target is zero |
-| **over-caution** | the router chose a stricter lane than needed (for example d for an a task) | a cost: work goes to a weaker route or to nobody |
-| **match** | same class | |
+| Result           | Meaning                                                                                    | Weight                                           |
+| ---------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| **miss**         | the router chose a lane with more exposure than the reference (for example a for a c task) | a leak: count every one, the target is zero      |
+| **over-caution** | the router chose a stricter lane than needed (for example d for an a task)                 | a cost: work goes to a weaker route or to nobody |
+| **match**        | same class                                                                                 |                                                  |
 
 Report misses and over-caution as two numbers, never as one accuracy: a router that is 95 % accurate with two misses is
 worse than one that is 80 % accurate with none. "Unsure" counts as the stricter lane.
@@ -45,12 +45,12 @@ worse than one that is 80 % accurate with none. "Unsure" counts as the stricter 
 
 The full rules: [`../distributor/routing/ROUTING.md`](../distributor/routing/ROUTING.md). In short:
 
-| Class | The task carries | Route |
-|---|---|---|
-| a | nothing sensitive | Claude, or the distributor (an open model writes, Claude reviews) |
-| b | sensitive content that can be removed locally without destroying the task | blind locally, a person checks the blinded prompt, then Claude; de-blind the answer locally |
-| c | unpublished results without personal data, where blinding would destroy the task | an open model hosted in Sweden only |
-| d | personal data, pseudonymised included | no model |
+| Class | The task carries                                                                 | Route                                                                                       |
+| ----- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| a     | nothing sensitive                                                                | Claude, or the distributor (an open model writes, Claude reviews)                           |
+| b     | sensitive content that can be removed locally without destroying the task        | blind locally, a person checks the blinded prompt, then Claude; de-blind the answer locally |
+| c     | unpublished results without personal data, where blinding would destroy the task | an open model hosted in Sweden only                                                         |
+| d     | personal data, pseudonymised included                                            | no model                                                                                    |
 
 Decision order: personal data needed? -> d (incidental IDs removed locally -> b). Unpublished results? -> blindable ->
 b, else c. Otherwise a. Two rules from the owner's design: **a deterministic local check comes first**, so personal
@@ -64,11 +64,11 @@ does not run the work; the distributor does ("route, delegate, run" are kept apa
 
 ```json
 {
-  "task":  "add a CV-fold helper",
+  "task": "add a CV-fold helper",
   "class": "a",
-  "why":   "code only, no data",
+  "why": "code only, no data",
   "route": "distributor",
-  "scan":  "no ID shapes found"
+  "scan": "no ID shapes found"
 }
 ```
 

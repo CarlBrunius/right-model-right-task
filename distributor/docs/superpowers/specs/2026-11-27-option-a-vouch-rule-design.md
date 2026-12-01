@@ -40,6 +40,7 @@ asks Carl, in a dialog Qwen cannot click, about everything else.
 ## 2. Goals, non-goals, anti-goals
 
 Goals:
+
 1. **Gate-stop vouches pass silently everywhere.** A row that vouches the exact bytes a gate stopped on (this run's own
    gate stop, at its `continue`; or another run stopped on a gate now) never stops a run.
 2. **Other vouches cost one click, not a stop.** A well-formed row for a file outside the run (Carl's ordinary opencode
@@ -50,17 +51,19 @@ Goals:
 4. **Checks take seconds.** The skills fingerprint no longer hashes the contents of `.venv` folders inside skills.
 
 Non-goals:
+
 - The data guard (`guard/`): the `isVouched()` path-match bug and vouching from Claude or PowerShell are the next task
   (section 10). Nothing in `guard/` changes here.
 - Build 1 (the clone): untouched; Task 16 ports this later.
 - Cut rounds (`stopped_by_carl` at a Qwen step or the takeover), dead drivers (`driver_ended`, `stopped_mid_run`) and
   harness stops whose record already names outside labels: today's path (an `outside` stop with a briefing).
-- Non-vouch outside changes found *while a run runs* (e.g. `/model` during a Qwen round): they still stop. Only the
+- Non-vouch outside changes found _while a run runs_ (e.g. `/model` during a Qwen round): they still stop. Only the
   `continue` check asks about them. Door kept open: the dialog helper is generic.
 - Other bulky folders (`node_modules`, `__pycache__`, `.git`, meeting data) stay hashed unless Task 1's measurement shows
   they matter.
 
 Anti-goals (a failure even if it works):
+
 - An allow-list row passing silently when it could vouch bytes no gate flagged, or point a known sha at another file.
 - Any outside change other than goal-1 rows passing without Carl's Yes in the dialog.
 - A vouch path reaching a Claude prompt, a packet, a review, a briefing, `outside_warnings`, the driver log or
@@ -74,7 +77,7 @@ Anti-goals (a failure even if it works):
 - Built by the relay itself on ROOT, one task per relay run, each taken and landed before the next run starts.
 - R for the relay; `relay/node/gate_scan.mjs` (Node) is the gate scanner. Child processes go through `run_prog()`
   (`test-no-direct-processes.R`). Tests: testthat filters with `RENV_ACTIVATE_PROJECT=FALSE
-  RENV_CONFIG_USER_PROFILE=FALSE` and `RELAY_ROOT` set; `node --test` for the scanner.
+RENV_CONFIG_USER_PROFILE=FALSE` and `RELAY_ROOT` set; `node --test` for the scanner.
 - Claude stop sessions run `continue` themselves for `carl`, `ceiling`, `harness` and `outside` stops
   (`BRIEFING_CONTINUE_KINDS`, `briefing.R:24`): only the dialog, never a flag or text, may stand for Carl's word.
 - Old run states (`bt-t38-20261114T0416` and the toy-na run of 2026-11-12, 21:40, both stopped) must fail closed, not crash.
@@ -99,6 +102,7 @@ Own-gate-stop vouch: **A, accepted automatically by sha (chosen)**, against B, o
 but every gate-stop vouch needs Carl's extra step, and the flag accepts any appended row).
 
 Cross-run vouches (Fable review, defect 1; compared in the artifact):
+
 - **Gate-stop vouches silent, other outside vouches by dialog (chosen).** A planted row can pass silently only if it
   vouches bytes a gate already flagged, at the path that holds them; everything else needs Carl's Yes.
 - Any outside row accepted, with a ping: rejected; a planted row for a data file would pass with only a ping.
@@ -126,6 +130,7 @@ exactly 3 fields: 64 lowercase hex, a non-empty absolute Windows path, a non-emp
 ### 6.3 Classifying each row
 
 For a row, let `F` be the bytes of the file at its path now and `lf(F)` those bytes with CRLF turned into LF.
+
 - **check A (bytes):** the file exists, is readable, and `row.sha` is `sha(F)` or `sha(lf(F))`. (A `/vouch` of a
   file with Windows line endings writes two rows, one per form, both at that path; both pass.)
 - **check B (not ours):** no file under the run's `ws\`, `review\` (without `.git`) or `packet\` has `sha(F)` or
@@ -211,8 +216,8 @@ record names no outside label (`stop$names`), after `resume_plan()` succeeds and
 5. Otherwise ask (6.6) about everything changed (all labels; any appended rows listed; a removed or edited row described
    as such). Yes: accept, print `continue: you confirmed the changes to <labels>`, add one `outside_warnings` line
    (`<time> confirmed by Carl at continue: <labels>`). No or error: refuse (exit status 2, nothing written): `run <id>:
-   nothing was restarted: <labels> changed outside the workspace while the run was stopped and you did not confirm it.
-   Look at it, then run continue again.`
+nothing was restarted: <labels> changed outside the workspace while the run was stopped and you did not confirm it.
+Look at it, then run continue again.`
 6. Accepting writes `outside_chain = chain_of(fresh stop tier)` and `fingerprints = fingerprint_record(fresh)` (as the
    `outside` continue does, `commands.R:325-326`) in the same `update_state()` as the rest of the continue.
 
@@ -244,12 +249,14 @@ dominate.
 ## 8. Tests (failing first, per task)
 
 Task 1:
+
 - a changed file's content under `skills/<x>/transcribe/.venv/` (same size and time) leaves `claude_skills` unchanged;
   an added, removed or resized file there changes it; a changed time changes it;
 - `skills/.venv/SKILL.md` (top level) is content-hashed;
 - a changed `SKILL.md`, script, `.pyc` or `node_modules` file still changes the label.
 
 Task 2:
+
 - `allow_list_rows`: one appended row → ok; removed, edited or reordered row; truncated file; no final LF; 2 or 4
   fields; bad sha; relative path; bare-md5 old value → not ok; `absent` → header + row → ok.
 - classification: gate-stop row (another run's `stop$gate_shas`, file holds the bytes) → silent; the CRLF/LF pair from
@@ -270,6 +277,7 @@ Task 2:
 - `ask_carl`: fake yes/no/error; outside test mode without a real desktop is not exercised.
 
 Task 3:
+
 - gate stop; Carl's row vouches the hit file (path in `ws\`, sha in `stop$gate_shas`) → no dialog, the line printed,
   the driver starts, no `outside` stop at the review.
 - the same row on a `carl` stop → the dialog is asked (own gate shas count for `gate` stops only).
@@ -335,17 +343,17 @@ These override sections 6.3, 6.5 and 6.7 where they differ.
 
 ## 13. Fable review of v1 and what changed
 
-| Finding | Action |
-|---|---|
+| Finding                                                                                       | Action                                                                                                                            |
+| --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Benign rows accepted mid-round let Qwen vouch for itself (gate by sha, data guard by path) | Carl's decision: silent only for gate-stop rows with the bytes at the path (checks A, B); other outside rows by dialog (6.3, 6.6) |
-| 2. A planted row for the gate-hit file passes at `continue` | Check A added; `continue` prints the count (6.7 step 4); remaining risk in section 9 |
-| 3. State writes inside the bracket flag `run_state` | State-write rule; before-record retaken; nothing written in the lock (6.4) |
-| 4. Cut rounds: non-goal contradicted Part 1 | Acceptance switched off for cut rounds and dead drivers (6.4) |
-| 5. CRLF vouch writes two rows | Both line-ending forms in checks A and gate shas (6.3, 6.5) |
-| 6. Takeover gate stops missing; wrong citation | Added; citations fixed (6.5) |
-| 7. Top-level `.venv` would go unhashed | Only below a skill folder (6.8) |
-| 8. `continue` re-based `outside_chain` only | Also `fingerprints` (6.7 step 6) |
-| Q2. Claude stop sessions could pass `--accept-outside` | Flag replaced by the dialog (Carl) |
-| Q6. `.venv` cost | Path, size and time fingerprint (Carl) |
-| Q7. `outside_allow.txt` readable by stop sessions | Dropped: row numbers and counts only; paths only in the dialog |
-| Q8. Harness stop already naming outside labels | Today's path (6.7) |
+| 2. A planted row for the gate-hit file passes at `continue`                                   | Check A added; `continue` prints the count (6.7 step 4); remaining risk in section 9                                              |
+| 3. State writes inside the bracket flag `run_state`                                           | State-write rule; before-record retaken; nothing written in the lock (6.4)                                                        |
+| 4. Cut rounds: non-goal contradicted Part 1                                                   | Acceptance switched off for cut rounds and dead drivers (6.4)                                                                     |
+| 5. CRLF vouch writes two rows                                                                 | Both line-ending forms in checks A and gate shas (6.3, 6.5)                                                                       |
+| 6. Takeover gate stops missing; wrong citation                                                | Added; citations fixed (6.5)                                                                                                      |
+| 7. Top-level `.venv` would go unhashed                                                        | Only below a skill folder (6.8)                                                                                                   |
+| 8. `continue` re-based `outside_chain` only                                                   | Also `fingerprints` (6.7 step 6)                                                                                                  |
+| Q2. Claude stop sessions could pass `--accept-outside`                                        | Flag replaced by the dialog (Carl)                                                                                                |
+| Q6. `.venv` cost                                                                              | Path, size and time fingerprint (Carl)                                                                                            |
+| Q7. `outside_allow.txt` readable by stop sessions                                             | Dropped: row numbers and counts only; paths only in the dialog                                                                    |
+| Q8. Harness stop already naming outside labels                                                | Today's path (6.7)                                                                                                                |

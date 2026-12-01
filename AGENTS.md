@@ -1,18 +1,18 @@
 # AGENTS.md: rules for coding agents in this repository
 
-You are working in the hackathon repository *Right model, right task, safe data*. People read `README.md`; this file
+You are working in the hackathon repository _Right model, right task, safe data_. People read `README.md`; this file
 is for you. Read it fully before you change anything.
 
 ## What this repository is
 
 Four tracks that together decide which AI model may see a task and who does the work:
 
-| Track | Folder | State | What a contribution looks like |
-|---|---|---|---|
-| 1 Router | `router/` | rules written, no code | a classifier, a labelled synthetic task set, a scorecard |
-| 2 Distributor | `distributor/` | working R code (llm-relay), Windows only | a portable Python loop; cost and quality measurements |
-| 3 Sensitive HPC | `sensitive-hpc/` | working tool (BiancaTransfer: base R and bash), copied into `sensitive-hpc/BiancaTransfer/` | an inventory, a guideline, a template repository |
-| 4 Guardrails | `guardrails/` | guards in `distributor/guard/` and `distributor/relay/node/` | an inventory, red-team tests, a portable kit |
+| Track           | Folder           | State                                                                                       | What a contribution looks like                           |
+| --------------- | ---------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 1 Router        | `router/`        | rules written, no code                                                                      | a classifier, a labelled synthetic task set, a scorecard |
+| 2 Distributor   | `distributor/`   | working R code (llm-relay), Windows only                                                    | a portable Python loop; cost and quality measurements    |
+| 3 Sensitive HPC | `sensitive-hpc/` | working tool (BiancaTransfer: base R and bash), copied into `sensitive-hpc/BiancaTransfer/` | an inventory, a guideline, a template repository         |
+| 4 Guardrails    | `guardrails/`    | guards in `distributor/guard/` and `distributor/relay/node/`                                | an inventory, red-team tests, a portable kit             |
 
 The plan for each track: `ROADMAP.md`. Each track's README has its own "Now / Next / Later" list.
 
@@ -74,6 +74,8 @@ cd stage2/toy && Rscript tests/run_tests.R                                      
 ```
 
 Contributions: participants fork the repository and open pull requests; one roadmap item per pull request.
+Before committing, run `prek run --all-files` (formatting with prettier, file hygiene); CI runs the same hooks, the
+Node tests and the base R suites (`.github/workflows/ci.yml`).
 
 The relay's tests never start the real opencode, Claude or notifier: they use the fakes in `relay/tests/fakes/`, and
 test mode refuses the real programs. The full suite takes a long time; run the file you changed first.
