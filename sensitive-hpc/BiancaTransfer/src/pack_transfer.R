@@ -12,10 +12,10 @@
 #   Rscript src/pack_transfer.R --pack --with-sif
 #                                            # ...and carry a container image in it
 #
-# --with-sif copies the container image transfer.sif, from the project root,
-# into the bundle and records its hash in BUNDLE_META.tsv; move.sh checks it and
-# installs it as log_dir/transfer.sif. It needs a change set: with nothing to
-# push, there is no bundle to carry it.
+# --with-sif copies the container image log_dir/transfer.sif into the bundle and
+# records its hash in BUNDLE_META.tsv; move.sh checks it and installs it at the
+# same path on the receiving host. It needs a change set: with nothing to push,
+# there is no bundle to carry it.
 #
 # WHAT TRAVELS, AND WHAT DOES NOT
 # Local authors analysis/ src/ doc/ (spec sec 2). results/ is BIANCA-OWNED and is
@@ -211,9 +211,10 @@ classify_push <- function(manifest = MANIFEST) {
 
 # --- pack ---------------------------------------------------------------------
 
-pack_transfer <- function(manifest = MANIFEST, pack = PACK, sif = if (WITH_SIF) SIF_NAME) {
+pack_transfer <- function(manifest = MANIFEST, pack = PACK,
+                          sif = if (WITH_SIF) file.path(.SC_CFG$log_dir, SIF_NAME)) {
   if (!is.null(sif) && (!file.exists(sif) || dir.exists(sif)))
-    halt("--with-sif: no ", sif, " at the project root")
+    halt("--with-sif: no ", sif)
   cl   <- classify_push(manifest)
   base <- cl$base
   pay  <- cl$payload

@@ -94,7 +94,3 @@ wharf/
 # producing something else, and what it produces (the captured blocks) is what gets
 # committed. So devel/ as a whole is NOT ignored; only this subtree is.
 devel/rehearsal/
-
-# ============ the container image ============
-# Downloaded to the project root for --with-sif (README, "Running in a container").
-transfer.sif

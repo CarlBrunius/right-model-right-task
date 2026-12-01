@@ -156,9 +156,10 @@ bundle. Run any command above from the project root, inside one of:
 conda create -n transfer --file conda.lock && conda activate transfer
 
 # Apptainer or Singularity: a plain download, then check its hash
-curl -L -o transfer.sif https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/86/8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830/data
-sha256sum transfer.sif   # 8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830
-apptainer exec transfer.sif Rscript src/pack_transfer.R
+mkdir -p archive/transfer_log
+curl -L -o archive/transfer_log/transfer.sif https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/86/8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830/data
+sha256sum archive/transfer_log/transfer.sif   # 8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830
+apptainer exec archive/transfer_log/transfer.sif Rscript src/pack_transfer.R
 
 # Docker: mount the project under its real name, which wd_local is checked against
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
@@ -166,9 +167,10 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
   community.wave.seqera.io/library/transfer:fdfa0209ceedb536 Rscript src/pack_transfer.R
 ```
 
-To send the image to Bianca, run `--pack --with-sif` with `transfer.sif` at the project root (D34).
-`move.sh` checks its hash and installs it as `archive/transfer_log/transfer.sif`,
-replacing the previous one. Use it there with `apptainer exec -B /proj`.
+The image lives in `log_dir` (`archive/transfer_log/`) on both hosts. To send it to
+Bianca, add `--with-sif` to a `--pack` (D34); `move.sh` checks its hash and
+installs it at the same path, replacing the previous one. Use it there with
+`apptainer exec -B /proj`.
 
 To rebuild the images, see the header of `environment.yml`.
 

@@ -1670,10 +1670,10 @@ SIFB <- as.raw(c(0x53, 0x49, 0x46, 0x0d, 0x0a, 0x00, 0x0d, 0xff, 0x0a))
 L32 <- copy_tree(L0, file.path(tempdir(), "mv_local_sif"))
 unlink(file.path(L32, "wharf"), recursive = TRUE)
 x32 <- r_run(L32, "src/pack_transfer.R", "--with-sif")
-expect(x32$status == 1L && grepl("--with-sif: no transfer.sif at the project root", x32$out, fixed = TRUE),
-       paste("--with-sif with no image at the project root is refused -", x32$out))
+expect(x32$status == 1L && grepl("--with-sif: no archive/transfer_log/transfer.sif", x32$out, fixed = TRUE),
+       paste("--with-sif with no image in log_dir is refused -", x32$out))
 
-SIF32 <- file.path(L32, "transfer.sif")
+SIF32 <- file.path(L32, "archive/transfer_log/transfer.sif")
 wr(SIF32, SIFB)
 p32 <- r_run(L32, "src/pack_transfer.R", "--pack", "--with-sif")
 expect(p32$status == 0L, paste("--with-sif packs -", p32$out))
