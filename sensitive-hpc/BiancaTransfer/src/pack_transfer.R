@@ -9,6 +9,13 @@
 # USAGE (from the PROJECT ROOT):
 #   Rscript src/pack_transfer.R              # DRY RUN: classify and report, write nothing
 #   Rscript src/pack_transfer.R --pack       # write the bundle
+#   Rscript src/pack_transfer.R --pack --with-sif
+#                                            # ...and carry a container image in it
+#
+# --with-sif copies the container image log_dir/transfer.sif into the bundle and
+# records its hash in BUNDLE_META.tsv; move.sh checks it and installs it at the
+# same path on the receiving host. It needs a change set: with nothing to push,
+# there is no bundle to carry it.
 #
 # WHAT TRAVELS, AND WHAT DOES NOT
 # Local authors analysis/ src/ doc/ (spec sec 2). results/ is BIANCA-OWNED and is
@@ -65,9 +72,10 @@ if (length(.miss))
        paste(.SC_CFG$push_dirs, collapse = " "), " -- from ", .SC_CFG$.source)
 
 args    <- commandArgs(trailingOnly = TRUE)
-bad     <- setdiff(args, c("--pack"))
+bad     <- setdiff(args, c("--pack", "--with-sif"))
 if (length(bad)) stop("unknown argument(s): ", paste(bad, collapse = " "))
 PACK    <- "--pack" %in% args
+WITH_SIF <- "--with-sif" %in% args
 
 # Local authors these. results/ is deliberately absent -- see the header.
 PUSH_DIRS <- .SC_CFG$push_dirs
@@ -83,6 +91,7 @@ PARTIAL_PREFIX <- ".partial-"
 # (the bundle is precisely what updates it), and a bundle is then a self-contained
 # unit -- the archived transfer_log holds the exact placer that ran.
 MOVE_SH   <- file.path(.TOOL, "move.sh")
+SIF_NAME  <- "transfer.sif"   # move.sh knows the same name
 
 halt <- function(...) {
   cat("\nHALT: ", ..., "\n", "Nothing was packed.\n", sep = "")
@@ -207,7 +216,10 @@ classify_push <- function(manifest = MANIFEST) {
 
 # --- pack ---------------------------------------------------------------------
 
-pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
+pack_transfer <- function(manifest = MANIFEST, pack = PACK,
+                          sif = if (WITH_SIF) file.path(.SC_CFG$log_dir, SIF_NAME)) {
+  if (!is.null(sif) && (!file.exists(sif) || dir.exists(sif)))
+    halt("--with-sif: no ", sif)
   cl   <- classify_push(manifest)
   base <- cl$base
   pay  <- cl$payload
@@ -390,6 +402,8 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
         "         the safety net for the exact bytes you are about to move.\n", sep = "")
 
   cat("\nbundle_id ", bundle_id, "   -> ", bdir, "\n", sep = "")
+  if (!is.null(sif))
+    cat("container image ", sif, " (", file.info(sif)$size, " bytes)\n", sep = "")
 
   # T-50: with a mounted wharf, --pack writes straight into Bianca's wharf, so the
   # mount must be live first. Asked here, before anything in the wharf is read: on
@@ -433,6 +447,13 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
   # Computed before the bundle dir exists, so a hashing failure leaves no
   # half-built bundle behind that would block the next pack (spec 5.6).
   SYNC_CONF_HASH <- config_file_hash()
+  sif_hash <- if (!is.null(sif)) content_hash(sif, "binary")
+
+  # The image, if any, rides the payload's copy-and-verify loop.
+  src  <- c(pay$path, sif)
+  dsts <- c(flat, if (!is.null(sif)) SIF_NAME)
+  modes <- c(pay$mode, if (!is.null(sif)) "binary")
+  want <- c(pay$hash, sif_hash)
 
   # T-50: built under a hidden name, renamed to the bundle id last (see
   # PARTIAL_PREFIX). The rename is in the same directory, so on a mounted wharf
@@ -440,13 +461,13 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
   pdir <- file.path(WHARF, paste0(PARTIAL_PREFIX, bundle_id))
   dir.create(pdir, recursive = TRUE, showWarnings = FALSE)
   ok <- TRUE
-  for (i in seq_len(nrow(pay))) {
-    dst <- file.path(pdir, flat[i])
-    if (!file.copy(pay$path[i], dst)) { ok <- FALSE; break }
+  for (i in seq_along(src)) {
+    dst <- file.path(pdir, dsts[i])
+    if (!file.copy(src[i], dst)) { ok <- FALSE; break }
     # Verify what landed in the wharf, by the row's mode. A bundle that is corrupt
     # on arrival is indistinguishable from tampering, and move.sh would HALT on it
     # after the operator has already spent the transfer.
-    if (!identical(content_hash(dst, pay$mode[i]), pay$hash[i])) { ok <- FALSE; break }
+    if (!identical(content_hash(dst, modes[i]), want[i])) { ok <- FALSE; break }
   }
   if (!ok) { unlink(pdir, recursive = TRUE); halt("payload copy/verify failed; bundle removed") }
 
@@ -484,7 +505,10 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
             # Audit aid, NOT a check: move.sh cannot verify itself from a value it
             # carries in its own bundle. It answers "which placer ran" afterwards,
             # from archive/transfer_log/<bundle_id>/.
-            paste0("move_sh_hash\t", move_sh_hash))
+            paste0("move_sh_hash\t", move_sh_hash),
+            # move.sh refuses a transfer.sif this row does not vouch for, and
+            # this row without the file.
+            if (!is.null(sif)) paste0("sif_hash\t", sif_hash))
   write_lf(meta, file.path(pdir, "BUNDLE_META.tsv"))
 
   # move.sh last, and verified: a bundle whose placer arrived corrupt is a bundle
@@ -534,9 +558,13 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
         "    ", WBP, "/to_bianca/", bundle_id, "/\n",
         "  and nothing loose at its wharf root.\n", sep = "")
   }
+  # In the container (D36): the image this bundle carries, or the one installed.
+  RUN <- paste0("apptainer exec -B /proj ",
+                if (!is.null(sif)) paste0(WBP, "/to_bianca/", bundle_id, "/", SIF_NAME)
+                else file.path(.SC_CFG$log_dir, SIF_NAME), " ")
   cat("\nThen on the RECEIVING host, from its project root:\n",
-      "  bash ", WBP, "/to_bianca/", bundle_id, "/move.sh            # dry run: validate + plan\n",
-      "  bash ", WBP, "/to_bianca/", bundle_id, "/move.sh --apply    # place\n", sep = "")
+      "  ", RUN, "bash ", WBP, "/to_bianca/", bundle_id, "/move.sh            # dry run: validate + plan\n",
+      "  ", RUN, "bash ", WBP, "/to_bianca/", bundle_id, "/move.sh --apply    # place\n", sep = "")
   if (WB_DEFAULT)
     cat("\n  <its wharf> is wharf_bianca in sync.conf -- still the default here, so set it before carrying.\n", sep = "")
   else

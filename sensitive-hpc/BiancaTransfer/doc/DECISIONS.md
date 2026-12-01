@@ -2085,3 +2085,46 @@ source is printed (`user@bianca-sftp.uppmax.uu.se:...`) for a person to read,
 and nothing compares it with `uppmax_user` or `naiss_project`. A mount point
 on a second *local* disk also reads as live. Neither was tested against the
 real bianca-sftp: the suite stands a tmpfs in for the mount.
+
+## D35 · A container image may ride in an inbound bundle as `transfer.sif`
+
+**Decided 2026-12-01 by the operator, with D36, which relies on it.**
+`pack_transfer.R --with-sif` copies `log_dir/transfer.sif` into the bundle and
+records `sif_hash` in `BUNDLE_META.tsv`. `move.sh` allows it
+beside the control files (`is_control`) only with that row: a row without the
+file halts, a file without the row is a stray. Phase A checks the hash, A5
+counts the size, and `retire_bundle` installs it as `log_dir/transfer.sif`,
+replacing the previous one, so images do not pile up. It never enters the
+tracked tree or the baseline.
+
+**Why not a payload.** A payload lands in a push dir and joins the manifest.
+An image is runtime, not project content, and at half a gigabyte every
+`verify` would hash it.
+
+**What it costs.** The image travels only with a change set: an empty change
+set packs no bundle. An installed placer older than this entry halts on the
+image as a stray; place that bundle with its own `move.sh` and
+`--accept-new-placer`.
+
+## D36 · The container is required on both hosts
+
+**Decided 2026-12-01 by the operator.** Every tool runs in the image built from
+`environment.yml`, on the workstation and on Bianca. `src/run.sh <tool>` starts
+it with the first engine it finds: Apptainer or Singularity with
+`log_dir/transfer.sif`, then Docker, then a conda environment named `transfer`.
+
+**The floors go.** Base R 3.6.0 and bash 4.2 bound the code because it ran on
+Bianca's own R and bash. It now runs on the container's (R 4.5.3, bash 5.3), so
+those are the floor. `src/run.sh` alone runs on the host, before any container:
+it stays plain bash and reads no `sync.conf`.
+
+**The first image needs no native run.** It reaches Bianca in a bundle
+(`--with-sif`, D35), and the command `pack_transfer.R` prints runs that bundle's
+own `move.sh` in the image it carries. From then on `src/run.sh` uses the
+installed copy.
+
+**Required, not enforced.** The tools still run outside a container; nothing
+checks. The test suite and CI run in the image.
+
+**Not done here.** The iris walkthrough (`scenario/iris/`) still runs the tools
+with the host's R.

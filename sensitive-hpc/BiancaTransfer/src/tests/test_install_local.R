@@ -59,10 +59,10 @@ expect(grepl(" 0 FAIL", r1$out, fixed = TRUE), paste("and its preflight reports 
 for (d in c("analysis", "src", "doc", "results"))
   expect(dir.exists(file.path(D1, d)), paste0("the tracked dir ", d, "/ is created"))
 
-# Every file preflight's tooling check requires, plus preflight itself.
+# Every file preflight's tooling check requires, preflight itself, and run.sh (D36).
 NEED <- c("config.R", "config.sh", "hash_util.R", "manifest_io.R", "sync_check.R",
           "name_gate.R", "bundle_util.R", "overrides.R", "pack_transfer.R", "postrun.R",
-          "stage_review.R", "move.sh", "preflight.R")
+          "stage_review.R", "move.sh", "preflight.R", "run.sh")
 expect(all(file.exists(file.path(D1, "src", NEED))), "every tool file is copied into src/")
 copied <- sort(list.files(file.path(D1, "src")))
 expect_equal(copied, sort(NEED),

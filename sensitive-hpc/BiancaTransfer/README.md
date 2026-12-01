@@ -43,13 +43,15 @@ two folders on one laptop playing the two hosts.
 
 ## Quick start
 
+Every tool runs in the container, through `src/run.sh` (see *Requirements*):
+
 ```bash
-Rscript src/preflight.R          # can this host run the protocol at all?
-Rscript src/sync_check.R verify  # does the tree still match the baseline?
+bash src/run.sh preflight          # can this host run the protocol at all?
+bash src/run.sh sync_check verify  # does the tree still match the baseline?
 ```
 
 The baseline is authored **once, on the host that holds the data**, with
-`Rscript src/sync_check.R write`. On a host that holds no data — no
+`bash src/run.sh sync_check write`. On a host that holds no data — no
 `sensitive_dir` tree with anything in it — `write` refuses, because two hosts writing
 baselines produce two manifests claiming the same epoch and every later exchange
 then compares against a fiction. Say so explicitly with `--bootstrap`, plus
@@ -59,11 +61,11 @@ refusals name their own remedy, so you can also just run it and read.
 Then, to send work **to** Bianca:
 
 ```bash
-Rscript src/pack_transfer.R               # DRY RUN: classify and report
-Rscript src/pack_transfer.R --pack        # build the bundle in wharf/to_bianca/
+bash src/run.sh pack_transfer            # DRY RUN: classify and report
+bash src/run.sh pack_transfer --pack     # build the bundle in wharf/to_bianca/
 # ...carry it across in BINARY mode...
-bash src/move.sh                          # on Bianca: DRY RUN, validate and plan
-bash src/move.sh --apply                  # place it
+bash src/run.sh move                     # on Bianca: DRY RUN, validate and plan
+bash src/run.sh move --apply             # place it
 ```
 
 **Every tool that moves files is two-stage, and the dry run is the default that
@@ -72,10 +74,10 @@ person sees the plan before the write. (`sync_check.R write` is the exception: i
 writes the baseline at once, so read what it will cover first.)
 
 Run the installed `src/move.sh` from the project root as above: it finds the one
-bundle in the wharf by itself. To aim it at a specific bundle instead, name that
-bundle's own copy — `bash <wharf>/to_bianca/<id>/move.sh`. `<wharf>` there is
+bundle in the wharf by itself. The first transfer has no installed copy yet, so
+run the command `pack_transfer.R` prints, which uses the bundle's own `move.sh`. `<wharf>` there is
 *the receiving host's* configured wharf, never the sender's, and
-`Rscript src/preflight.R` prints it resolved on its `wharf bianca:` line (and the
+`bash src/run.sh preflight` prints it resolved on its `wharf bianca:` line (and the
 workstation's on `wharf local:`). Read the `wharf bianca:` line on Bianca before
 your first transfer: a wharf that is not where you think it is
 halts the placer on its containment check, and it is the most common first-run
@@ -85,11 +87,11 @@ And to bring results **out** — the leg where a disclosure is possible, and the
 only one that runs the gate:
 
 ```bash
-Rscript src/postrun.R                     # on Bianca: DRY RUN, what would leave and why
-Rscript src/postrun.R --pack              # build the review bundle
+bash src/run.sh postrun                  # on Bianca: DRY RUN, what would leave and why
+bash src/run.sh postrun --pack           # build the review bundle
 # ...carry it across in BINARY mode...
-Rscript src/stage_review.R                # on the workstation: DRY RUN, read REVIEW.md
-Rscript src/stage_review.R --apply        # archive it and place it
+bash src/run.sh stage_review             # on the workstation: DRY RUN, read REVIEW.md
+bash src/run.sh stage_review --apply     # archive it and place it
 ```
 
 Read `REVIEW.md` in the bundle before applying. It lists what travelled, what was
@@ -200,20 +202,31 @@ claimed.
 
 ## Requirements
 
-R ≥ 3.6.0 and bash ≥ 4.2, both **base only — no R packages at any point**, which
-is what lets this run on Bianca's default R with no `module load`.
+A container engine on **both** hosts (D36): Apptainer or Singularity, Docker, or
+conda. `src/run.sh` uses the first it finds, in that order, and runs the tool in
+the image built from `environment.yml` (R 4.5.3, bash, coreutils, diffutils,
+findutils, git, pinned; `conda.lock` pins every package):
 
-`tools::sha256sum` arrived in R 4.5, so below that one of `sha256sum`, `shasum` or
-`openssl` must be on `PATH` instead; there is a discovery fallback and
-`preflight.R` reports which implementation each side found. Content identity is
-the sha256 of **raw bytes**, so transfers must be in binary mode — a client in
-text mode rewrites line endings in flight and every payload then fails its hash
-on arrival.
+Apptainer, Singularity and Docker need no setup: on first use `src/run.sh` pulls
+the pinned image (with Apptainer or Singularity into
+`archive/transfer_log/transfer.sif`, kept only if its sha256 is the pinned one).
+conda (linux-64) needs the environment once:
 
-Runs on Windows, macOS and Linux workstations. On Windows, bash comes from Git
-for Windows; on macOS, note that the shipped `/bin/bash` is 3.2 and always will
-be, so `move.sh` needs a newer one (`brew install bash`) — but only on the host
-that *receives* bundles. The Bianca side needs nothing that is not already there.
+```bash
+conda create -n transfer --file conda.lock
+```
+
+Bianca has no network: the image reaches it in a bundle. Add `--with-sif` to a
+`--pack` (D35); the receiving command `pack_transfer.R` prints runs that bundle's
+own `move.sh` in the image it carries, and `move.sh` installs the image as
+`archive/transfer_log/transfer.sif`, where `src/run.sh` finds it from then on.
+Send it again only when the image changes.
+
+Content identity is the sha256 of **raw bytes**, so transfers must be in binary
+mode — a client in text mode rewrites line endings in flight and every payload
+then fails its hash on arrival.
+
+To rebuild the images, see the header of `environment.yml`.
 
 ## Documentation
 
@@ -248,18 +261,20 @@ still describes the same setup by hand.
 |---|---|---|
 | `src/preflight.R` | both | can this host run the protocol? Checks R, bash, the sha256 tool, `sync.conf`, the wharf and the baseline; prints `N pass, N warn, N FAIL` |
 | `src/sync_check.R` | both | `verify`: does the tree match the baseline manifest? `write`: author or advance the baseline (Bianca only) |
-| `src/pack_transfer.R` | workstation | the inbound leg: classify what changed against the baseline, `--pack` a bundle into `wharf/to_bianca/` |
+| `src/pack_transfer.R` | workstation | the inbound leg: classify what changed against the baseline, `--pack` a bundle into `wharf/to_bianca/` (`--with-sif` adds the container image) |
 | `src/move.sh` | Bianca | place an inbound bundle into the tree: hash-checked, journaled, never clobbers a file that drifted (`--apply`) |
 | `src/postrun.R` | Bianca | the outbound gate: screen `results/` (identifier shapes, small counts, file types, contents), `--pack` the review bundle |
 | `src/stage_review.R` | workstation | check a review bundle and, with `--apply`, archive and place it |
 | `src/config.R`, `src/config.sh` | both | read `sync.conf` (one parser per language, tested to agree) |
 | `src/name_gate.R`, `src/overrides.R` | both | the gate's rules (the outbound gate, and the name checks on the inbound leg), and the reviewed exceptions in `doc/sensitivity_overrides.tsv` |
 | `src/hash_util.R`, `src/manifest_io.R`, `src/bundle_util.R` | both | sha256 of raw bytes, the manifest format, the bundle layout |
-| `src/tests/` | — | the test suite: `Rscript src/tests/run_tests.R` from this folder, about 1,640 assertions, `0 failed` |
+| `src/tests/` | — | the test suite: `bash src/run.sh tests` from this folder, about 1,750 assertions, `0 failed` |
 | `sync.conf` | both | every setting, one byte-identical file on both hosts |
+| `src/run.sh` | both | run a tool in the container: apptainer, singularity, docker or conda (see *Requirements*) |
+| `environment.yml`, `conda.lock` | both | the runtime the container is built from |
 | `doc/identifiers.tsv`, `doc/allowlist.tsv`, `doc/sensitivity_overrides.tsv` | — | the three policy files, shipped empty (see above) |
 | `scenario/iris/` | — | the worked example: `README.md` (the walkthrough), `LAPTOP.md` (no Bianca), the analysis scripts for two cycles, and the answer key in `reference/` |
-| `doc/` | — | `THREAT_MODEL.md`, `DECISIONS.md` (D1–D34), `TASKS.md` (the queue), `IRIS_SCENARIO.md` (how the example was designed) |
+| `doc/` | — | `THREAT_MODEL.md`, `DECISIONS.md` (D1–D36), `TASKS.md` (the queue), `IRIS_SCENARIO.md` (how the example was designed) |
 
 ## Known bugs
 
@@ -275,7 +290,7 @@ Open, from `doc/TASKS.md` (each entry there says how it was found and which test
   preflight screen's `wd_name` line. The commands are current; a few screens are not.
 - **T-40** — step 0's clone route cannot reproduce the epoch-1 file count the walkthrough quotes.
 - **Results enter the baseline by hand.** Files the gate let out reach the workstation, but they join the baseline
-  only after someone runs `Rscript src/sync_check.R write` on Bianca, so the workstation's `verify` lists them as
+  only after someone runs `bash src/run.sh sync_check write` on Bianca, so the workstation's `verify` lists them as
   `UNTRACKED` until then. T-49 is the fix.
 - The walkthrough's own list: "Rough edges you will meet" in `scenario/iris/README.md`.
 

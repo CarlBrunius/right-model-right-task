@@ -1,0 +1,18 @@
+# BiancaTransfer's runtime on both hosts (D36): base R, bash, sha256sum, cmp and
+# find for move.sh, git for pack_transfer.R. src/run.sh runs the tools in it.
+#
+# After changing a pin, rebuild, then update conda.lock and the image references
+# in src/run.sh (IMAGE, SIF_REF, SIF_SHA256):
+#   wave --conda-file environment.yml --freeze -o json                 # Docker; gives its buildId
+#   wave --conda-file environment.yml --freeze --singularity           # .sif
+#   curl -s https://wave.seqera.io/v1alpha1/builds/<buildId>/condalock > conda.lock
+name: transfer
+channels:
+  - conda-forge
+dependencies:
+  - conda-forge::r-base=4.5.3
+  - conda-forge::bash=5.3
+  - conda-forge::coreutils=9.12
+  - conda-forge::diffutils=3.12
+  - conda-forge::findutils=4.10.0
+  - conda-forge::git=2.56.1

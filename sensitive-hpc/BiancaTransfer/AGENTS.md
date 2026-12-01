@@ -12,7 +12,7 @@ non-negotiable. Then:
 
 - **`doc/TASKS.md` — what to do next.** The queue, and the only queue. Every
   entry names the test that finishes it.
-- `doc/DECISIONS.md` — why the design is what it is (D1–D33).
+- `doc/DECISIONS.md` — why the design is what it is (D1–D36).
 - `doc/HANDOVER.md` (not in this copy) — why each task is what it is, what was
   tried, what it cost. Rationale and history; **not** the queue.
 
@@ -68,8 +68,9 @@ does `path.join(root, 'sync.conf')`, and the tutorial's step 0 also uses the
 root-level file as its project-root marker. Treat "`sync.conf` lives at the
 project root" as a constraint, not a convention.
 
-**Run the whole suite.** `Rscript src/tests/run_tests.R` from the project root.
-It takes about three minutes and spawns real subprocesses. 1727 assertions; it
+**Run the whole suite.** `bash src/run.sh tests` from the project root, in the
+container (D36); CI runs the same.
+It takes about three minutes and spawns real subprocesses. 1760 assertions; it
 should end `0 failed`. **Update that number when you add tests** — it is a
 tripwire for tests going missing, and a stale one catches nothing.
 
@@ -119,31 +120,22 @@ wearing the label of a refusal it never reached. It now fails on `object not
 found`, `could not find function`, `unused argument` and a missing argument. If
 you need one of those to be the expected error, you are testing R, not this tool.
 
-**Run it under R 3.6.0 too** — Bianca's exact version, and worth installing
-locally if you have not. It is on the CRAN **archive**, not the main mirror:
-`cran-archive.r-project.org/bin/windows/base/old/3.6.0/`, since the ordinary
-`old/` path 404s. Copy the repo to a scratch directory first so it cannot
-race a concurrent 4.x run on `doc/FILE_MANIFEST.tsv`. Expect **0 failed and
-exactly two fewer passes than the count above** — stated as a difference rather
-than a second number, so that adding a test cannot leave one of the two silently
-wrong. The gap is a single block that compares `tools::sha256sum` against the
-external `sha256sum`, which cannot run on an R that has only one of them — and it
-announces its own skip. This is not ceremony. On its first run it found
-two test files that called `tools::sha256sum()`, absent below R 4.5, and so
-*aborted* on the R this whole project is base-only for, while staying green on
-4.x. A parse pass cannot catch that class: the call parses fine and dies at
-evaluation.
-
 **Do not use shell heredocs to write patch scripts.** Backslashes collapse — in
 this environment, even inside a quoted `<<'EOF'`. It has silently corrupted R
 regexes more than once. Write the script to a file, then run it.
 
-## Portability floors, all of them load-bearing
+## Runtime and floors
 
-| | floor | why it is not negotiable |
+Every tool runs in the container built from `environment.yml`, on both hosts
+(D36); `src/run.sh` starts it. The container's versions are the floor; the old
+native floors (R 3.6.0, bash 4.2) no longer bind the tools. `src/run.sh` itself
+runs on the host before any container, so it stays plain bash and reads no
+`sync.conf`.
+
+| | floor | why |
 |---|---|---|
-| R | **3.6.0**, base only | Bianca's default R with no `module load`. No native pipe, no `\(x)` lambda, no packages, and no `tools::sha256sum` — there is a discovery fallback to external `sha256sum`/`shasum`/`openssl`. |
-| bash | **4.2** | Bianca's. No namerefs, and `set -u` bites on empty arrays in a way it does not in 5.x. |
+| R | the container's (`environment.yml`), base only | No packages: the image stays small and every dependency is pinned in one file. |
+| bash | the container's (`environment.yml`) | `move.sh` runs in the image, not on the host's bash. |
 | filesystem | Lustre | Slower reads than a local disk, which is how the SIGPIPE race below was finally triggered. |
 | line endings | LF, on disk | `.gitattributes` normalises. Content identity is **sha256 of raw bytes**, so a CRLF file hashes differently — the transfer must be in **binary** mode. |
 

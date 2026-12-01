@@ -47,8 +47,8 @@ The plan for each track: `ROADMAP.md`. Each track's README has its own "Now / Ne
   plain-language briefing), not its Windows plumbing. `distributor/docs/` is the design history: it cites working
   notes and scripts that are not in this repository.
 - **Sensitive HPC:** read `sensitive-hpc/README.md`, then `sensitive-hpc/BiancaTransfer/AGENTS.md` before changing
-  anything in that folder: it has its own rules (base R 3.6.0 and bash 4.2 floors, the full test suite from a path
-  with no space in it: `Rscript src/tests/run_tests.R` from `sensitive-hpc/BiancaTransfer/`, which should end
+  anything in that folder: it has its own rules (every tool runs in the container through `src/run.sh`, the full test suite from a
+  path with no space in it: `bash src/run.sh tests` from `sensitive-hpc/BiancaTransfer/`, which should end
   `0 failed`).
 - **Guardrails:** read `guardrails/README.md`; the guard code is `distributor/guard/oc_data_guard.js` (an opencode
   plugin) and `distributor/relay/node/gate_scan.mjs` (the relay's send gate). `node guardrails/try_gate.mjs` runs the

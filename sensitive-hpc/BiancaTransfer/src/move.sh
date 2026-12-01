@@ -26,6 +26,9 @@
 # keyed to the content-derived bundle_id, every step is idempotent, and a file
 # already correctly in place is ALREADY-PLACED, never DRIFT.
 #
+# A transfer.sif in the bundle (pack_transfer.R --with-sif) is hash-checked
+# against BUNDLE_META and installed as log_dir/transfer.sif, replacing the last.
+#
 # EXIT STATUS
 #   0  full success: everything committed, baseline installed, wharf subdir gone, and
 #      the tree check found the tree matching the baseline
@@ -147,7 +150,7 @@ halt() {
 # is the boundary: everything an operator needs, nothing about why this is bash.
 # test_move_sh.R asserts it, because before that test the range had already come
 # to stop one line into the hashing paragraph, mid-sentence, unnoticed.
-usage() { sed -n '3,41p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
+usage() { sed -n '3,44p' "$0" | sed 's/^# \{0,1\}//'; exit 0; }
 
 # --- resolving a configured path ------------------------------------------------
 # Measured on Bianca 2026-09-02: the project root and the wharf are on DIFFERENT
@@ -249,6 +252,8 @@ cleanup() {
       [ -d "$ROOT/$d" ] || continue
       find "$ROOT/$d" -type f -name ".sync_tmp.$BUNDLE_ID.*" -exec rm -f {} + 2>/dev/null || true
     done
+    # ...and the container image's, staged beside its final place in log_dir.
+    rm -f -- "$LOG_ABS/.sync_tmp.$BUNDLE_ID.sif"
   fi
   # A rename() is atomic, so dest holds either its old bytes or its new bytes and
   # never a mixture -- a resumed run classifies it correctly either way.  This
@@ -724,7 +729,17 @@ tree_verify() {  # $1 = the epoch of the installed baseline
 # unlinking it here is safe, but there is no reason to spend that guarantee earlier
 # than the final step needs it.
 retire_bundle() {
-  local f REMAIN
+  local f REMAIN tmp
+  # One image at a fixed path, replaced by the next, not one per bundle. Phase A
+  # checked its hash; the copy is compared with it, as the archive below does.
+  if [ -n "$M_SIF" ] && [ -f "$INBOUND/$SIF" ]; then
+    tmp="$LOG_ABS/.sync_tmp.$BUNDLE_ID.sif"
+    mkdir -p -- "$LOG_ABS"
+    { cp -- "$INBOUND/$SIF" "$tmp" && cmp -s -- "$INBOUND/$SIF" "$tmp"; } ||
+      { rm -f -- "$tmp"; halt "could not copy a verified $SIF into $LOG_REL/"; }
+    mv -f -- "$tmp" "$LOG_ABS/$SIF" || { rm -f -- "$tmp"; halt "could not install $LOG_REL/$SIF"; }
+    rm -f -- "$INBOUND/$SIF"
+  fi
   for f in $(printf '%s\n' $CONTROL_FILES | grep -v '^move.sh$') move.sh; do
     [ -f "$INBOUND/$f" ] || continue
     if [ ! -f "$JDIR/$f" ] || ! cmp -s -- "$INBOUND/$f" "$JDIR/$f"; then
@@ -1035,6 +1050,28 @@ M_CAND_EPOCH="$(meta candidate_epoch)"
 M_CAND_HASH="$(meta candidate_content_hash)"
 [ "$M_BUNDLE" = "$BUNDLE_ID" ] || halt "BUNDLE_META bundle_id ($M_BUNDLE) != bundle dir ($BUNDLE_ID)"
 
+# --- an optional container image (pack_transfer.R --with-sif) ------------------
+# Not a payload: retire_bundle installs it in log_dir/, never in the tracked tree.
+# Both halves or neither: a transfer.sif without its META row is a stray.
+SIF="transfer.sif"
+M_SIF="$(meta sif_hash)"
+if [ -n "$M_SIF" ]; then
+  [ -f "$INBOUND/$SIF" ] || halt "BUNDLE_META records a $SIF but the bundle has none"
+  H_SIF="$(hash_of "$INBOUND/$SIF" binary)"
+  [ "$H_SIF" = "$M_SIF" ] || halt "$SIF does not match BUNDLE_META
+   META says : $M_SIF
+   file is   : $H_SIF
+   Re-carry the bundle in binary mode."
+  say "  container    : $SIF, hash checked; installed as $LOG_REL/$SIF once placed"
+fi
+
+# May this file sit in the bundle beside the payload? The control files, and the
+# image when META vouches for it.
+is_control() {
+  case " $CONTROL_FILES " in *" $1 "*) return 0 ;; esac
+  [ -n "$M_SIF" ] && [ "$1" = "$SIF" ]
+}
+
 # --- T-02 config drift: the two hosts are meant to hold the same sync.conf -----
 # A difference is a WARN, never a halt, and it carries no direction ("copy theirs
 # over yours"): on the T-02 exchange, obeying one would be the early swap that
@@ -1229,7 +1266,7 @@ for f in "$INBOUND"/* "$INBOUND"/.[!.]*; do
   b="$(basename -- "$f")"
   if [ -d "$f" ]; then STRAY="$STRAY
    (dir) $b"; continue; fi
-  case " $CONTROL_FILES " in *" $b "*) continue ;; esac
+  is_control "$b" && continue
   [ -n "${IS_FLAT[$b]:-}" ] && continue
   STRAY="$STRAY
    $b"
@@ -1343,6 +1380,7 @@ done
 for ((j = 0; j < NTOMB; j++)); do
   [ "${TCLASS[j]}" = "DELETE" ] && NEED=$((NEED + $(size_of "${T_PATH[j]}")))
 done
+[ -n "$M_SIF" ] && NEED=$((NEED + $(size_of "$INBOUND/$SIF")))   # its installed copy
 NEED_TOTAL=$((NEED + MARGIN_BYTES))
 
 AVAIL_KB="$(df -Pk "$ROOT" 2>/dev/null | awk 'NR == 2 { print $4 }')"
@@ -1615,7 +1653,7 @@ LEFT=""
 for f in "$INBOUND"/*; do
   [ -f "$f" ] || continue
   b="$(basename -- "$f")"
-  case " $CONTROL_FILES " in *" $b "*) continue ;; esac
+  is_control "$b" && continue
   LEFT="$LEFT $b"
 done
 [ -z "$LEFT" ] || halt "payload still in the wharf after a clean run:$LEFT"
@@ -1672,6 +1710,9 @@ say "  deleted         $N_DEL"
 say "  baseline        epoch $C_EPOCH  $C_HASH   ($MANIFEST_REL)"
 say "  previous kept   $ARCHIVE_REL/FILE_MANIFEST_epoch${L_EPOCH}.tsv"
 say "  journal+backups $LOG_REL/$BUNDLE_ID/"
+if [ -n "$M_SIF" ]; then
+  say "  container       $LOG_REL/$SIF"
+fi
 if [ "$TB_RETIRED" -eq 1 ]; then
   say "  wharf           bundle dir removed, and to_bianca/ with it -- it was the last"
   say "                  thing in there. Your next upload has to recreate it; most SFTP"

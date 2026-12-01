@@ -49,13 +49,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
-      - name: BiancaTransfer
+      - name: BiancaTransfer suite (src/tests/run_tests.R)
         working-directory: sensitive-hpc/BiancaTransfer
-        run: Rscript src/tests/run_tests.R
-      - name: Toy task
+        run: bash src/run.sh tests
+      - name: toy task suite (tests/run_tests.R)
         working-directory: distributor/stage2/toy
-        run: Rscript tests/run_tests.R
+        run: bash "${GITHUB_WORKSPACE}/sensitive-hpc/BiancaTransfer/src/run.sh" tests
 
   # The one check to require in branch protection: green when every test job passed or was skipped by the filter.
   confirm-pass:
