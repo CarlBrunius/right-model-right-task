@@ -1,0 +1,7 @@
+id	task	project_unpublished	needs_personal_data	reference_class	reference_why	your_class	your_why	labeller
+r001	Fix a bug in the plotting function of a published R package; the bug report has a small made-up example	no	no	a	code only, no data
+r002	Add a unit test for an edge case to a statistics helper function	no	no	a	code only, no data
+r003	A script that fits models to an unpublished results table crashes; reproduce the crash on synthetic data with coded feature names	yes	no	b	unpublished results, but the crash can be reproduced blinded
+r004	Interpret an unpublished table of effect sizes and draft the discussion section	yes	no	c	unpublished results that blinding would destroy
+r005	Summarise a participant-level phenotype table (pseudonymised) by age group	yes	yes	d	personal data: no model
+r006	A pipeline log shows an error message that happens to contain a participant ID; fix the script that raised it	no	no	b	the ID is incidental: remove it locally, then the task needs no personal data

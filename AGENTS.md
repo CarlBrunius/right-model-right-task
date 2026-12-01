@@ -41,22 +41,28 @@ The plan for each track: `ROADMAP.md`. Each track's README has its own "Now / Ne
   the blinding rules). The router's output is a small JSON "ticket" (format in `router/README.md`); agree changes to
   it with the other tracks, since all of them read it.
 - **Distributor:** read `distributor/README.md` (what a run does, what it relies on, where to change it), then
-  `distributor/docs/superpowers/specs/2026-10-29-stage2-relay-design.md`. The R code is in `distributor/relay/R/`
-  (`commands.R`: the commands; `driver.R`: the run steps; `qwen.R`: the coder rounds; `claude.R`: the reviews), the
-  prompts in `distributor/relay/prompts/`. A Python port should keep the loop's rules (tests decide when a round is
-  done; a gate scans everything before it goes to a model; every stop writes a plain-language briefing), not its
-  Windows plumbing.
+  `distributor/CODEMAP.md` (every code file in one line, the path a run takes through the code, which test covers
+  what, and what to keep or drop in a port). A Python port goes in `distributor/python/` and should keep the loop's
+  rules (tests decide when a round is done; a gate scans everything before it goes to a model; every stop writes a
+  plain-language briefing), not its Windows plumbing. `distributor/docs/` is the design history: it cites working
+  notes and scripts that are not in this repository.
 - **Sensitive HPC:** read `sensitive-hpc/README.md`, then `sensitive-hpc/BiancaTransfer/AGENTS.md` before changing
   anything in that folder: it has its own rules (base R 3.6.0 and bash 4.2 floors, the full test suite from a path
   with no space in it: `Rscript src/tests/run_tests.R` from `sensitive-hpc/BiancaTransfer/`, which should end
   `0 failed`).
 - **Guardrails:** read `guardrails/README.md`; the guard code is `distributor/guard/oc_data_guard.js` (an opencode
-  plugin) and `distributor/relay/node/gate_scan.mjs` (the relay's send gate).
+  plugin) and `distributor/relay/node/gate_scan.mjs` (the relay's send gate). `node guardrails/try_gate.mjs` runs the
+  gate on a throwaway fake governed project. Never install the guard into a person's own opencode: without its policy
+  file it fails closed and withholds every tool output.
+- **Router:** `router/tasks_template.tsv` is the task-set format (one synthetic task per row); the scorecard is defined
+  in `router/README.md`.
 
 ## Commands (distributor)
 
 The relay assumes Windows, PowerShell 5.1, R 4.6 with renv, Git for Windows, Node.js, opencode and the Claude Code
-CLI (`distributor/README.md`, "What it relies on"). From `distributor/`:
+CLI (`distributor/README.md`, "What it relies on"). Its R tests are **Windows-only** (`relay/tests/testthat/setup.R`
+builds Windows paths). The Node tests and the toy task run on any OS (tested with Node 26 on Windows; use Node 22 or
+newer). From `distributor/`:
 
 ```
 Rscript -e "renv::restore()"                                                          # once: the R packages
@@ -64,7 +70,10 @@ Rscript -e "testthat::test_dir('relay/tests/testthat', stop_on_failure = TRUE)" 
 Rscript -e "testthat::test_dir('relay/tests/testthat', filter = '^drive$')"           # one test file (test-drive.R)
 node --test guard/test_oc_data_guard.mjs                                              # the data guard's tests
 node --test relay/node/test_gate_scan.mjs                                             # the send gate's tests
+cd stage2/toy && Rscript tests/run_tests.R                                            # the toy task (base R, any OS)
 ```
+
+Contributions: participants fork the repository and open pull requests; one roadmap item per pull request.
 
 The relay's tests never start the real opencode, Claude or notifier: they use the fakes in `relay/tests/fakes/`, and
 test mode refuses the real programs. The full suite takes a long time; run the file you changed first.

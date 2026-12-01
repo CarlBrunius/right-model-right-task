@@ -1,8 +1,29 @@
 # llm-relay (distributor track)
 
 > **Snapshot.** A copy of llm-relay as of 2026-11-30 (its branch `fix/pre-hackathon`, commit `dd56138`: the "option A"
-> vouch and continue checks plus a pre-hackathon fix round), curated for the hackathon: the owner's working notes and
-> measurement scripts are left out. Paths such as `C:\Users\carbr446\...` refer to the original machine.
+> vouch and continue checks plus a pre-hackathon fix round), curated for the hackathon: the owner's working notes
+> (`NOTES*.md`), the measurement scripts (`analysis/`, `build1/`, the quota scripts) and his Claude rules are left out;
+> the design documents in `docs/` still cite them. Paths such as `C:\Users\carbr446\...` refer to the original machine.
+
+## 15-minute start
+
+The relay itself runs only on Windows with Claude Code, opencode and a model key, so on the day you read it and port
+it rather than run it. In 15 minutes:
+
+1. Read "What a run does" below, then [`CODEMAP.md`](CODEMAP.md): every code file in one line, the path a run takes
+   through the code, and what to keep or drop in a port.
+2. Look at a task as the relay sees it: the example brief `stage2/briefs/toy.md` and the toy repository it works on,
+   `stage2/toy/` (an R function and its spec, `stage2/toy/SPEC.md`). Run its tests, the command a run uses to decide
+   whether Qwen's round is done (base R, any OS):
+   ```
+   cd distributor/stage2/toy
+   Rscript tests/run_tests.R          # prints "3 passed, 0 failed"
+   ```
+3. See the send gate work: from the repository's top folder, `node guardrails/try_gate.mjs` (Node.js 22 or newer).
+4. Read what Qwen and Claude are told: `relay/prompts/implement.md` and `relay/prompts/review_code.md`.
+
+A Python port goes in `distributor/python/` (with a `pyproject.toml` and `pytest` tests); run 2-3 shared tasks both
+ways, starting with the toy task, and log tokens, cost, time and test results per task.
 
 Hands a coding task to a cheaper model (Qwen, through opencode) and lets Claude Opus review the result, so that
 Claude quota goes to reviewing instead of writing. The run happens headless and in the background; the owner is
@@ -160,8 +181,9 @@ and are explained in the comment itself.
 ## Tests
 
 ```
-Rscript -e "testthat::test_dir('relay/tests/testthat', stop_on_failure = TRUE)"    # the relay, from the repo top
-node --test guard/test_oc_data_guard.mjs                                            # the data guard
+Rscript -e "testthat::test_dir('relay/tests/testthat', stop_on_failure = TRUE)"    # the relay (Windows only), from distributor/
+node --test guard/test_oc_data_guard.mjs                                            # the data guard (any OS, Node 22+)
+node --test relay/node/test_gate_scan.mjs                                           # the send gate (any OS, Node 22+)
 ```
 The relay tests never start the real opencode, Claude or toast: they use the fakes in `relay/tests/fakes/`
 (`RELAY_FAKE_<PROGRAM>`), and test mode refuses the real programs.
