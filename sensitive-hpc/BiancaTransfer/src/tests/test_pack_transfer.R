@@ -484,7 +484,12 @@ expect(!inherits(rr, "try-error"),
 if (!inherits(rr, "try-error")) {
   expect_equal(sum(clog$paths == s$e$MOVE_SH), 2L,
                "the placer path is hashed exactly twice in one --pack run: once by the tracked-set snapshot (every tracked file is hashed once; T-12 does not touch that) and once for the placer, a value shared between BUNDLE_META's move_sh_hash and the copy check (T-12 removed the second of those)")
-  expect_equal(sum(clog$paths == file.path(r$dir, "move.sh")), 1L,
+  # T-50: the bundle is built under a hidden .partial- name and renamed last, so
+  # the copy check hashes the copy at its pre-rename path. Either spelling counts;
+  # the claim is still "once".
+  .copy_paths <- c(file.path(r$dir, "move.sh"),
+                   file.path(dirname(r$dir), paste0(s$e$PARTIAL_PREFIX, basename(r$dir)), "move.sh"))
+  expect_equal(sum(clog$paths %in% .copy_paths), 1L,
                "the bundle's copy of move.sh is hashed once -- the check that the placer arrived intact")
 }
 # ...and the copy check is still a check: corrupt only the placer's copy.
@@ -593,5 +598,27 @@ expect(!any(grepl("<its wharf>", ps$out, fixed = TRUE)),
        "...and the placeholder is not printed for a real wharf")
 expect(!any(grepl("per host", ps$out, fixed = TRUE)),
        "and the per-host sync.conf line is gone")
+
+## --- 21. T-50: a pack that dies midway leaves nothing that looks like a bundle -
+# The bundle is built under .partial-<id> and renamed to <id> as the last step.
+# Kill the pack after the payload is in and before the candidate manifest is
+# written -- what a dropped wharf mount does -- and the wharf must hold no
+# directory that move.sh would try to place (it globs to_bianca/*/, which skips a
+# leading dot). The injection lands in e, as in 18.
+s <- stage("partial")
+wr("analysis/a.R", "changed")
+s$e$write_manifest <- function(...) stop("injected: the wharf mount dropped mid-pack")
+rr <- try(quiet(s$e$pack_transfer(pack = TRUE)), silent = TRUE)
+expect(inherits(rr, "try-error") &&
+       grepl("injected: the wharf mount dropped", conditionMessage(attr(rr, "condition")), fixed = TRUE),
+       "fixture: the pack died at the injected failure, after the payload was copied")
+left <- list.files("wharf/to_bianca", all.files = TRUE, no.. = TRUE)
+expect_equal(length(left), 1L, "exactly one thing is left in to_bianca/")
+expect(length(left) == 1L && startsWith(left, s$e$PARTIAL_PREFIX),
+       paste("...and it is the hidden .partial- directory, not a bundle under its id -",
+             paste(left, collapse = ", ")))
+rm(list = "write_manifest", envir = s$e)
+expect_halt(s$e$pack_transfer(pack = TRUE), "an unfinished pack left",
+            "the next pack refuses, naming the leftover as an unfinished pack")
 
 setwd(PROJ)

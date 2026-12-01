@@ -289,6 +289,16 @@ expect(bash_cfg(sdempty)$status != 0L, "bash rejects an empty sensitive_dir")
 expect(inherits(try(C$read_config(sdempty), silent = TRUE), "try-error"),
        "R rejects it too -- an empty value would silently demote the secure host")
 
+## --- T-50: a declared wharf mount reads the same in both parsers --------------
+# The live sync.conf leaves wharf_local_mount unset (a comment: see sync.conf for
+# why), so THE test above compares only the default. move.sh never reads the key, but an unknown or misread key is an
+# error in both parsers, so they must agree on "yes" too.
+wmc <- wr("wharf_local = /mnt/bianca_wharf\nwharf_local_mount = yes\n", "cfg_mount.conf")
+bwm <- bash_cfg(wmc)
+expect(bwm$status == 0L, paste("bash parses wharf_local_mount = yes -", paste(bwm$out, collapse = " ")))
+expect_equal(sort(bwm$out[!startsWith(bwm$out, "FINGERPRINT=")]), sort(r_cfg(C$read_config(wmc))),
+             "R and bash agree on a declared wharf mount, key for key")
+
 ## --- both parsers must REJECT the same files ----------------------------------
 # A file one side accepts and the other refuses is worse than one both refuse:
 # the hosts would then be running different configurations.
@@ -297,7 +307,8 @@ for (bad in list(c("unknown key", "push_dir = analysis\n"),
                  c("non-integer small_cell", "small_cell = five\n"),
                  c("push not tracked", "track_dirs = analysis\npush_dirs = doc\n"),
                  c("sensitive tracked", "track_dirs = analysis data_raw\npush_dirs = analysis\n"),
-                 c("not an assignment", "just some words\n"))) {
+                 c("not an assignment", "just some words\n"),
+                 c("bad wharf_local_mount", "wharf_local_mount = maybe\n"))) {
   f <- wr(bad[2], "cfg_bad.conf")
   expect(bash_cfg(f)$status != 0L, paste0("bash rejects: ", bad[1]))
   expect(inherits(try(C$read_config(f), silent = TRUE), "try-error"),

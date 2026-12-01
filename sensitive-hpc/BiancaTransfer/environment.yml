@@ -1,4 +1,4 @@
-# BiancaTransfer's runtime on both hosts (D35): base R, bash, sha256sum, cmp and
+# BiancaTransfer's runtime on both hosts (D36): base R, bash, sha256sum, cmp and
 # find for move.sh, git for pack_transfer.R. src/run.sh runs the tools in it.
 #
 # After changing a pin, rebuild, then update conda.lock and the image references

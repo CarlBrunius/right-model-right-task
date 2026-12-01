@@ -80,6 +80,11 @@ WITH_SIF <- "--with-sif" %in% args
 # Local authors these. results/ is deliberately absent -- see the header.
 PUSH_DIRS <- .SC_CFG$push_dirs
 WHARF     <- file.path(.SC_CFG$wharf_local, "to_bianca")
+# T-50: a bundle is built under this hidden name and renamed to its bundle id as
+# the very last step, so a pack that dies midway -- a dropped mount, a full disk
+# -- never leaves anything that looks like a bundle. Hidden because move.sh finds
+# bundles with the glob to_bianca/*/, which does not match a leading dot.
+PARTIAL_PREFIX <- ".partial-"
 
 # The placer travels INSIDE the bundle it places. Two reasons it is copied rather
 # than assumed present on the far side: the receiver may be running an older tree
@@ -400,6 +405,20 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK,
   if (!is.null(sif))
     cat("container image ", sif, " (", file.info(sif)$size, " bytes)\n", sep = "")
 
+  # T-50: with a mounted wharf, --pack writes straight into Bianca's wharf, so the
+  # mount must be live first. Asked here, before anything in the wharf is read: on
+  # a dead mount the checks below would be reading an empty local directory. The
+  # dry run only says so -- it writes nothing, and seeing the payload needs no
+  # mount.
+  MOUNTED <- identical(.SC_CFG$wharf_local_mount, "yes")
+  if (MOUNTED) {
+    ms <- wharf_mount_state(.SC_CFG$wharf_local)
+    if (!identical(ms$state, "live")) {
+      if (pack) halt(wharf_mount_refusal(ms))
+      cat("\nNOTE: ", wharf_mount_refusal(ms), "\n  --pack will HALT until it is.\n", sep = "")
+    } else cat("\nwharf mount live: ", ms$detail, "\n", sep = "")
+  }
+
   if (!pack) {
     cat("\nDRY RUN -- nothing written. Re-run with --pack.\n")
     return(invisible(list(bundle_id = bundle_id, placement = place, tombstones = tomb)))
@@ -410,6 +429,15 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK,
     halt("bundle ", bdir, " already exists -- this exact change set is already packed. ",
          "Send it, or remove the directory if you are certain it was never sent.")
   existing <- if (dir.exists(WHARF)) list.dirs(WHARF, recursive = FALSE, full.names = FALSE) else character(0)
+  # T-50: a .partial- directory is a pack that died before its last step. It was
+  # never renamed to a bundle id, so move.sh (which globs only visible
+  # directories) never saw it -- but it is in the way, and saying "unprocessed
+  # bundle" about it would send the operator to Bianca to place something that
+  # cannot be placed.
+  stale <- existing[startsWith(existing, PARTIAL_PREFIX)]
+  if (length(stale))
+    halt("an unfinished pack left ", paste(file.path(WHARF, stale), collapse = ", "),
+         ". It never became a bundle and move.sh cannot see it. Remove it, then pack again.")
   if (length(existing))
     halt(length(existing), " unprocessed bundle(s) already in ", WHARF, ": ",
          paste(existing, collapse = ", "),
@@ -427,24 +455,28 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK,
   modes <- c(pay$mode, if (!is.null(sif)) "binary")
   want <- c(pay$hash, sif_hash)
 
-  dir.create(bdir, recursive = TRUE, showWarnings = FALSE)
+  # T-50: built under a hidden name, renamed to the bundle id last (see
+  # PARTIAL_PREFIX). The rename is in the same directory, so on a mounted wharf
+  # it is one SFTP rename on Bianca's side, not a second copy.
+  pdir <- file.path(WHARF, paste0(PARTIAL_PREFIX, bundle_id))
+  dir.create(pdir, recursive = TRUE, showWarnings = FALSE)
   ok <- TRUE
   for (i in seq_along(src)) {
-    dst <- file.path(bdir, dsts[i])
+    dst <- file.path(pdir, dsts[i])
     if (!file.copy(src[i], dst)) { ok <- FALSE; break }
     # Verify what landed in the wharf, by the row's mode. A bundle that is corrupt
     # on arrival is indistinguishable from tampering, and move.sh would HALT on it
     # after the operator has already spent the transfer.
     if (!identical(content_hash(dst, modes[i]), want[i])) { ok <- FALSE; break }
   }
-  if (!ok) { unlink(bdir, recursive = TRUE); halt("payload copy/verify failed; bundle removed") }
+  if (!ok) { unlink(pdir, recursive = TRUE); halt("payload copy/verify failed; bundle removed") }
 
-  write_lf(place_txt, file.path(bdir, "PLACEMENT.tsv"))
+  write_lf(place_txt, file.path(pdir, "PLACEMENT.tsv"))
   write_lf(c("path\told_hash\tmode",
              if (nrow(tomb)) paste(tomb$path, tomb$hash, tomb$mode, sep = "\t") else character(0)),
-           file.path(bdir, "TOMBSTONES.tsv"))
+           file.path(pdir, "TOMBSTONES.tsv"))
 
-  cand_epoch <- write_manifest(file.path(bdir, "MANIFEST_CANDIDATE.tsv"), merged,
+  cand_epoch <- write_manifest(file.path(pdir, "MANIFEST_CANDIDATE.tsv"), merged,
                                prev_epoch = base$epoch)
   cand_hash  <- manifest_body_hash(merged)
 
@@ -477,15 +509,20 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK,
             # move.sh refuses a transfer.sif this row does not vouch for, and
             # this row without the file.
             if (!is.null(sif)) paste0("sif_hash\t", sif_hash))
-  write_lf(meta, file.path(bdir, "BUNDLE_META.tsv"))
+  write_lf(meta, file.path(pdir, "BUNDLE_META.tsv"))
 
   # move.sh last, and verified: a bundle whose placer arrived corrupt is a bundle
   # that cannot be placed, and finding that out after the transfer is spent is the
   # expensive way to learn it. move.sh reads BUNDLE_META, so it is written first.
-  if (!file.copy(MOVE_SH, file.path(bdir, "move.sh")) ||
-      !identical(content_hash(file.path(bdir, "move.sh"), "text"), move_sh_hash)) {
-    unlink(bdir, recursive = TRUE)
+  if (!file.copy(MOVE_SH, file.path(pdir, "move.sh")) ||
+      !identical(content_hash(file.path(pdir, "move.sh"), "text"), move_sh_hash)) {
+    unlink(pdir, recursive = TRUE)
     halt("could not copy a verified ", MOVE_SH, " into the bundle; bundle removed")
+  }
+
+  if (!file.rename(pdir, bdir)) {
+    unlink(pdir, recursive = TRUE)
+    halt("could not rename ", pdir, " to ", bdir, "; bundle removed")
   }
 
   cat("\nPacked ", nrow(pay), " payload file(s) + ", nrow(tomb), " tombstone(s) into\n  ",
@@ -506,14 +543,22 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK,
   WB <- .SC_CFG$wharf_bianca
   WB_DEFAULT <- identical(WB, .CFG_SPEC$wharf_bianca$default)
   WBP <- if (WB_DEFAULT) "<its wharf>" else WB
-  cat("\nCARRY IT ACROSS -- transfer in BINARY mode.\n",
-      "  Content identity is the raw bytes. An SFTP/FTP client in text or ASCII mode\n",
-      "  rewrites line endings in flight, and every payload then fails its hash on\n",
-      "  arrival. In WinSCP that is Options > Preferences > Transfer > Binary.\n",
-      "  Upload the directory '", bundle_id, "' itself, so the receiver ends up with\n",
-      "    ", WBP, "/to_bianca/", bundle_id, "/\n",
-      "  and nothing loose at its wharf root.\n", sep = "")
-  # In the container (D35): the image this bundle carries, or the one installed.
+  # T-50: through a mount the bundle is already in Bianca's wharf. Telling the
+  # operator to upload it would make a second copy appear beside the first, and
+  # move.sh refuses to choose between two bundles.
+  if (MOUNTED) {
+    cat("\nALREADY IN BIANCA'S WHARF -- wharf_local is a mount of it (wharf_local_mount = yes),\n",
+        "  so there is nothing to carry. Do not upload it as well.\n", sep = "")
+  } else {
+    cat("\nCARRY IT ACROSS -- transfer in BINARY mode.\n",
+        "  Content identity is the raw bytes. An SFTP/FTP client in text or ASCII mode\n",
+        "  rewrites line endings in flight, and every payload then fails its hash on\n",
+        "  arrival. In WinSCP that is Options > Preferences > Transfer > Binary.\n",
+        "  Upload the directory '", bundle_id, "' itself, so the receiver ends up with\n",
+        "    ", WBP, "/to_bianca/", bundle_id, "/\n",
+        "  and nothing loose at its wharf root.\n", sep = "")
+  }
+  # In the container (D36): the image this bundle carries, or the one installed.
   RUN <- paste0("apptainer exec -B /proj ",
                 if (!is.null(sif)) paste0(WBP, "/to_bianca/", bundle_id, "/", SIF_NAME)
                 else file.path(.SC_CFG$log_dir, SIF_NAME), " ")

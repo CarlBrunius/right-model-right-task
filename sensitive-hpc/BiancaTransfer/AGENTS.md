@@ -12,7 +12,7 @@ non-negotiable. Then:
 
 - **`doc/TASKS.md` — what to do next.** The queue, and the only queue. Every
   entry names the test that finishes it.
-- `doc/DECISIONS.md` — why the design is what it is (D1–D35).
+- `doc/DECISIONS.md` — why the design is what it is (D1–D36).
 - `doc/HANDOVER.md` (not in this copy) — why each task is what it is, what was
   tried, what it cost. Rationale and history; **not** the queue.
 
@@ -69,8 +69,8 @@ root-level file as its project-root marker. Treat "`sync.conf` lives at the
 project root" as a constraint, not a convention.
 
 **Run the whole suite.** `bash src/run.sh tests` from the project root, in the
-container (D35); CI runs the same.
-It takes about three minutes and spawns real subprocesses. 1705 assertions; it
+container (D36); CI runs the same.
+It takes about three minutes and spawns real subprocesses. 1760 assertions; it
 should end `0 failed`. **Update that number when you add tests** — it is a
 tripwire for tests going missing, and a stale one catches nothing.
 
@@ -127,7 +127,7 @@ regexes more than once. Write the script to a file, then run it.
 ## Runtime and floors
 
 Every tool runs in the container built from `environment.yml`, on both hosts
-(D35); `src/run.sh` starts it. The container's versions are the floor; the old
+(D36); `src/run.sh` starts it. The container's versions are the floor; the old
 native floors (R 3.6.0, bash 4.2) no longer bind the tools. `src/run.sh` itself
 runs on the host before any container, so it stays plain bash and reads no
 `sync.conf`.

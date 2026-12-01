@@ -812,6 +812,14 @@ postrun <- function(manifest = MANIFEST, pack = PACK, cfg = CFG) {
       " into\n  ", bdir, "\n", sep = "")
   cat("\nRead ", bdir, "/REVIEW.md before you send this anywhere. It says why each\n",
       "file is in the bundle and what was held back.\n", sep = "")
+  # T-50 (D34): with a mounted wharf there is no "before you send it". The
+  # workstation sees this bundle the moment it is written, so packing it WAS the
+  # release, and the moment to read the verdicts was the dry run above. Said
+  # here, on the screen the operator is reading when it happens.
+  if (identical(CFG$wharf_local_mount, "yes"))
+    cat("\nwharf_local_mount = yes: the workstation already sees this bundle through its\n",
+        "mount. Packing it was the release; nothing is carried. On the workstation:\n",
+        "  Rscript src/stage_review.R\n", sep = "")
   cat("\nThe baseline is UNCHANGED at epoch ", base$epoch,
       " (spec sec 6/I11). Run `sync_check.R write` only\nafter local has received and reviewed this bundle.\n", sep = "")
   invisible(list(bundle_id = bid, dir = bdir, index = index, gate = g))

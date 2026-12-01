@@ -1,5 +1,5 @@
 # =============================================================================
-# src/tests/test_run_sh.R -- run.sh picks the container engine (D35).
+# src/tests/test_run_sh.R -- run.sh picks the container engine (D36).
 #
 # Each engine is a fake on an otherwise empty PATH that prints the command it
 # was given, so the order (apptainer/singularity with the .sif, then docker,

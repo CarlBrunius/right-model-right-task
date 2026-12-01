@@ -122,6 +122,76 @@ An override is a row you write and sign, never a flag you pass, and it is pinned
 to a hash: edit the file and the decision goes stale and says so, because the
 decision was about those bytes and not about that filename.
 
+## Mounting the wharf
+
+**Optional, and new** (T-50, decision D34, built 2026-12-01; not yet run against
+the real bianca-sftp). Instead of carrying bundles by hand, mount Bianca's wharf
+on the workstation and point `wharf_local` at the mount. `pack_transfer.R` then
+writes straight into Bianca's wharf, and `stage_review.R` reads straight out of
+it. Both hand carries go; nothing changes on Bianca.
+
+```
+  workstation                     Bianca's wharf, mounted               Bianca
+  pack_transfer.R  ── writes ──▶  to_bianca/   ◀── reads ──  move.sh
+  stage_review.R   ◀── reads ──   from_bianca/ ◀── writes ── postrun.R
+```
+
+**1. Install sshfs.** Linux: the `sshfs` package (Ubuntu) or `fuse-sshfs`
+(Fedora, RHEL). macOS: macFUSE with its SSHFS package, or FUSE-T with
+`fuse-t-sshfs`; macFUSE needs its system extension allowed in System Settings.
+Windows: SSHFS-Win.
+
+**2. Mount it**, from inside SUNET. The password is your UPPMAX password; the
+"Second factor" prompt wants the 2FA code. The sftp server lists your projects
+at its root, and your wharf is `<project>/<uppmax-user>` under it:
+
+```bash
+mkdir -p ~/bianca_wharf
+sshfs <uppmax-user>@bianca-sftp.uppmax.uu.se:<project>/<uppmax-user> ~/bianca_wharf \
+      -o reconnect,ServerAliveInterval=15
+```
+
+**Check that it is the right folder** before you trust it: `ls` it on the
+workstation and `ls` the `wharf_bianca` path on Bianca, and see the same
+entries. The tools check that a mount is live, not that it is yours.
+
+**Mount as the same UPPMAX user who runs `postrun.R` on Bianca.**
+`stage_review.R` clears the review bundle out of the wharf once it is placed,
+and it can only delete files that the mounting account owns. With another
+account it stops with a HALT and leaves the bundle in place (measured with a
+real sshfs mount, 2026-12-01).
+
+**3. Point `sync.conf` at it.** It is the shared file, so this goes into both
+copies, and only once **both hosts run the new `src/`**: a tool older than this
+change refuses a `sync.conf` that sets the key, and on Bianca `move.sh` reads
+the installed parser before a bundle can update it.
+
+```
+wharf_local       = /Users/<you>/bianca_wharf
+wharf_local_mount = yes
+```
+
+`Rscript src/preflight.R` on the workstation then prints
+`wharf local mount   live: <uppmax-user>@bianca-sftp... mounted on ...`.
+
+**What changes.**
+- `pack_transfer.R --pack` says the bundle is **already in Bianca's wharf**.
+  Do not upload it as well.
+- When the mount is down, `pack_transfer.R --pack`, `stage_review.R` and
+  `preflight.R` refuse. An unmounted mount point is an ordinary empty folder,
+  and a bundle packed into it would never reach Bianca.
+- **`postrun.R --pack` is now the release.** The workstation sees the review
+  bundle as soon as it is written, so there is no later moment to read
+  `REVIEW.md` and decide not to download. Read the verdicts in postrun's dry
+  run instead.
+- While mounted, everything in your wharf is visible on the workstation, to
+  anything running there, coding agents included. Keep the mount point outside
+  any folder an agent may read, and unmount when you are done:
+  `umount ~/bianca_wharf` (macOS), `fusermount -u ~/bianca_wharf` (Linux).
+
+To try it without Bianca, see "No carrying" in
+[`scenario/iris/LAPTOP.md`](scenario/iris/LAPTOP.md).
+
 ## What it assumes about you
 
 That everyone with access is trustworthy and that **mistakes are the enemy**. The
@@ -132,7 +202,7 @@ claimed.
 
 ## Requirements
 
-A container engine on **both** hosts (D35): Apptainer or Singularity, Docker, or
+A container engine on **both** hosts (D36): Apptainer or Singularity, Docker, or
 conda. `src/run.sh` uses the first it finds, in that order, and runs the tool in
 the image built from `environment.yml` (R 4.5.3, bash, coreutils, diffutils,
 findutils, git, pinned; `conda.lock` pins every package):
@@ -147,7 +217,7 @@ conda create -n transfer --file conda.lock
 ```
 
 Bianca has no network: the image reaches it in a bundle. Add `--with-sif` to a
-`--pack` (D34); the receiving command `pack_transfer.R` prints runs that bundle's
+`--pack` (D35); the receiving command `pack_transfer.R` prints runs that bundle's
 own `move.sh` in the image it carries, and `move.sh` installs the image as
 `archive/transfer_log/transfer.sif`, where `src/run.sh` finds it from then on.
 Send it again only when the image changes.
@@ -198,13 +268,13 @@ still describes the same setup by hand.
 | `src/config.R`, `src/config.sh` | both | read `sync.conf` (one parser per language, tested to agree) |
 | `src/name_gate.R`, `src/overrides.R` | both | the gate's rules (the outbound gate, and the name checks on the inbound leg), and the reviewed exceptions in `doc/sensitivity_overrides.tsv` |
 | `src/hash_util.R`, `src/manifest_io.R`, `src/bundle_util.R` | both | sha256 of raw bytes, the manifest format, the bundle layout |
-| `src/tests/` | — | the test suite: `bash src/run.sh tests` from this folder, about 1,600 assertions, `0 failed` |
+| `src/tests/` | — | the test suite: `bash src/run.sh tests` from this folder, about 1,750 assertions, `0 failed` |
 | `sync.conf` | both | every setting, one byte-identical file on both hosts |
 | `src/run.sh` | both | run a tool in the container: apptainer, singularity, docker or conda (see *Requirements*) |
 | `environment.yml`, `conda.lock` | both | the runtime the container is built from |
 | `doc/identifiers.tsv`, `doc/allowlist.tsv`, `doc/sensitivity_overrides.tsv` | — | the three policy files, shipped empty (see above) |
 | `scenario/iris/` | — | the worked example: `README.md` (the walkthrough), `LAPTOP.md` (no Bianca), the analysis scripts for two cycles, and the answer key in `reference/` |
-| `doc/` | — | `THREAT_MODEL.md`, `DECISIONS.md` (D1–D35), `TASKS.md` (the queue), `IRIS_SCENARIO.md` (how the example was designed) |
+| `doc/` | — | `THREAT_MODEL.md`, `DECISIONS.md` (D1–D36), `TASKS.md` (the queue), `IRIS_SCENARIO.md` (how the example was designed) |
 
 ## Known bugs
 
@@ -236,6 +306,9 @@ Open, from `doc/TASKS.md` (each entry there says how it was found and which test
 - **T-49** — drop `sync_check.R write` from the routine cycle: the next push records the reviewed `results/` rows.
 - **T-01** — `install.sh`, so that first-run setup stops costing an afternoon; then **T-31** re-captures the
   walkthrough's screens.
+- **T-50** — mount Bianca's wharf on the workstation so nothing is carried by hand ("Mounting the wharf" above).
+  Built on a branch at the hackathon, 2026-12-01; decision D34 awaits the operator, and a run against the real
+  bianca-sftp is still to do.
 
 **Long term:**
 

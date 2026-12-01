@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# src/run.sh -- run a BiancaTransfer tool inside its container (D35).
+# src/run.sh -- run a BiancaTransfer tool inside its container (D36).
 #
 # USAGE (from the PROJECT ROOT):
 #   bash src/run.sh <tool> [args...]
@@ -41,7 +41,7 @@ for e in apptainer singularity; do
 done
 
 if [ -n "$sif_engine" ] && [ ! -f "$SIF" ]; then
-  # Kept only if its hash is the pinned one; Bianca has no network and gets it in a bundle (D34).
+  # Kept only if its hash is the pinned one; Bianca has no network and gets it in a bundle (D35).
   mkdir -p "$(dirname "$SIF")"
   rm -f "$SIF.part"
   "$sif_engine" pull "$SIF.part" "$SIF_REF"
