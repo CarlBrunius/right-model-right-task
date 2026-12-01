@@ -138,9 +138,9 @@ the image built from `environment.yml` (R 4.5.3, bash, coreutils, diffutils,
 findutils, git, pinned; `conda.lock` pins every package):
 
 ```bash
-# Apptainer or Singularity: download the image into log_dir, then check its hash
+# Apptainer or Singularity: pull the image into log_dir, then check its hash
 mkdir -p archive/transfer_log
-curl -L -o archive/transfer_log/transfer.sif https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/86/8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830/data
+apptainer pull archive/transfer_log/transfer.sif oras://community.wave.seqera.io/library/transfer:02d5289009f0c05d
 sha256sum archive/transfer_log/transfer.sif   # 8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830
 
 # Docker pulls the image itself. conda (linux-64):
