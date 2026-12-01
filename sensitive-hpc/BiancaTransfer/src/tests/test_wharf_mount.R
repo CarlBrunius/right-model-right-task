@@ -193,7 +193,8 @@ if (is.null(LIVE) || is.null(BASH)) {
   # inbound: the workstation packs, and the bundle is ALREADY in Bianca's wharf
   k <- inR(L, "src/pack_transfer.R", "--pack")
   expect(k$status == 0L, paste("--pack on a live mount succeeds -", k$out))
-  expect(grepl("wharf mount live: tmpfs mounted on", k$out, fixed = TRUE),
+  # The source name is the host's: tmpfs natively, shm in a Docker container.
+  expect(grepl("wharf mount live: \\S+ mounted on ", k$out),
          paste("...says the mount is live and what it is -", k$out))
   expect(grepl("ALREADY IN BIANCA'S WHARF", k$out, fixed = TRUE),
          "...and that the bundle is already in Bianca's wharf")
