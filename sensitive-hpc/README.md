@@ -32,13 +32,13 @@ NAISS sensitive-data service. The numbered marks are the work areas below.
 secure cluster; code in by pack_transfer.R, a manual lift and move.sh; results out by postrun.R, a manual lift and
 stage_review.R; marks 1 to 5 show the work areas](transfer-map.svg)
 
-| Mark | Work area | What it changes | Owner |
-|---|---|---|---|
-| 1 | Installers | setup, configuration and preflight on both hosts | a team (taken) |
-| 2 | Containers | a container on the workstation side and one on the cluster side; expected to also give multi-OS support | a team (taken) |
-| 3 | Auto wharf sync | replaces both manual lifts | a team (taken) |
-| 4 | Command syntax | simpler commands for a better UX; for example, `move.sh` runs two ways today (`bash src/move.sh` and `bash <wharf>/<bundle>/move.sh`) | the maintainer (taken) |
-| 5 | Porting | R and bash to Rust or Python | **open** |
+| Mark | Work area       | What it changes                                                                                                                       | Owner                  |
+| ---- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| 1    | Installers      | setup, configuration and preflight on both hosts                                                                                      | a team (taken)         |
+| 2    | Containers      | a container on the workstation side and one on the cluster side; expected to also give multi-OS support                               | a team (taken)         |
+| 3    | Auto wharf sync | replaces both manual lifts                                                                                                            | a team (taken)         |
+| 4    | Command syntax  | simpler commands for a better UX; for example, `move.sh` runs two ways today (`bash src/move.sh` and `bash <wharf>/<bundle>/move.sh`) | the maintainer (taken) |
+| 5    | Porting         | R and bash to Rust or Python                                                                                                          | **open**               |
 
 ## Now / next / later
 
@@ -54,8 +54,8 @@ stage_review.R; marks 1 to 5 show the work areas](transfer-map.svg)
 
 Add one row per approach you know of. Synthetic or public descriptions only.
 
-| Approach | Cluster or environment | Code in | Results out | Who reviews the output | Link |
-|---|---|---|---|---|---|
-| BiancaTransfer | UPPMAX Bianca (NAISS) | hash-checked bundle, dry run first | outbound gate (IDs, small counts, file types) + a person | the project owner | [`BiancaTransfer/`](BiancaTransfer/README.md) |
-| Facility-deployed pipelines | NGI Miarka (UPPMAX); offline except the deploy node | the facility deploys versioned pipelines, containers and references | DDS delivery to the data owner | the delivery responsible | [miarka-provision](https://github.com/NationalGenomicsInfrastructure/miarka-provision) |
-| | | | | | |
+| Approach                    | Cluster or environment                              | Code in                                                             | Results out                                              | Who reviews the output   | Link                                                                                   |
+| --------------------------- | --------------------------------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------- |
+| BiancaTransfer              | UPPMAX Bianca (NAISS)                               | hash-checked bundle, dry run first                                  | outbound gate (IDs, small counts, file types) + a person | the project owner        | [`BiancaTransfer/`](BiancaTransfer/README.md)                                          |
+| Facility-deployed pipelines | NGI Miarka (UPPMAX); offline except the deploy node | the facility deploys versioned pipelines, containers and references | DDS delivery to the data owner                           | the delivery responsible | [miarka-provision](https://github.com/NationalGenomicsInfrastructure/miarka-provision) |
+|                             |                                                     |                                                                     |                                                          |                          |                                                                                        |

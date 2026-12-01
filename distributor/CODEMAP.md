@@ -36,37 +36,37 @@ Rscript relay.R continue|status|stop|vouch|take|handover <run>     commands.R (c
 
 The steps: `gate_ws`, `plan`, `plan_review`, `implement`, `review`, `fix`, `plan_revise`, `sonnet`,
 `review_after_sonnet`, `done` (`DRIVER_STEPS`, driver.R:21). With `plan_stage: no` a run goes gate_ws -> implement ->
-review -> (fix -> review)* -> done.
+review -> (fix -> review)\* -> done.
 
 ## Every file
 
-| File | Lines | What it does |
-|---|---|---|
-| `relay.R` | 33 | Entry point: `Rscript relay.R <command> [args]` |
-| `relay/R/brief.R` | 185 | Reads and validates the task brief (`key: value` header, then Markdown sections) |
-| `relay/R/run.R` | 247 | The run folder: `state.json`, `runs.tsv`, the driver log, spec versions |
-| `relay/R/workspace.R` | 626 | Qwen's workspace (a local clone), the review snapshot repo Claude reads, diffs, new-file detection |
-| `relay/R/commands.R` | 1051 | The commands a person types, the detached launch, and the check at `continue` |
-| `relay/R/driver.R` | 1065 | The state machine, one function per step, the loop, the end of a run |
-| `relay/R/qwen.R` | 365 | One Qwen round through opencode: environment, caps, continuations, rate-limit back-off |
-| `relay/R/checks.R` | 1057 | The checks after each round, and the outside-world fingerprints (did a guard or config change during a run?) |
-| `relay/R/gate.R` | 348 | The send gate: what may leave the machine for Claude; fails closed |
-| `relay/R/review.R` | 700 | The review packet, the Opus call, parsing the review's findings and verdict |
-| `relay/R/claude.R` | 554 | The Claude calls (review and takeover), their permissions, the machine-wide lock |
-| `relay/R/briefing.R` | 705 | What the relay writes when it stops: a plain-language briefing, and the phone ping |
-| `relay/R/dialog.R` | 33 | A Yes/No dialog for the owner (Windows) |
-| `relay/R/profile.R` | 753 | Measurement: the closing summary of a run, the trial tables |
-| `relay/R/programs.R` | 230 | The only place external programs start; fakes for tests; the child environment (no credentials passed on) |
-| `relay/R/paths.R` | 48 | Where things live (Windows paths) |
-| `relay/node/gate_scan.mjs` | | The send gate's scanner (identifier shapes from the data guard); `test_gate_scan.mjs` tests it |
-| `relay/node/oc_stats.mjs` | | Reads a round's token usage from opencode's database |
-| `relay/prompts/*.md` | | What Qwen is told (`preamble`, `plan`, `implement`, `fix`, `retry`, `continue`) and what Claude is told (`review_plan`, `review_code`, `rereview`, `rereview_answer`, `takeover`, `verdict_missing`) |
-| `relay/config/oc_relay.json` | | opencode settings for the relay's rounds (the model's limits) |
-| `relay/dialog/ask_carl.ps1` | | The Windows dialog |
-| `guard/` | | The opencode data guard and `/vouch` (see `../guardrails/README.md`) |
-| `entry/` | | Two front doors: a Claude Code skill and an opencode command that start runs from a chat |
-| `stage2/` | | Facts the code relies on, trial results, example briefs, and a toy task (`stage2/toy/`) |
-| `docs/superpowers/` | | Design specs and implementation plans: the history of every decision |
+| File                         | Lines | What it does                                                                                                                                                                                         |
+| ---------------------------- | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `relay.R`                    | 33    | Entry point: `Rscript relay.R <command> [args]`                                                                                                                                                      |
+| `relay/R/brief.R`            | 185   | Reads and validates the task brief (`key: value` header, then Markdown sections)                                                                                                                     |
+| `relay/R/run.R`              | 247   | The run folder: `state.json`, `runs.tsv`, the driver log, spec versions                                                                                                                              |
+| `relay/R/workspace.R`        | 626   | Qwen's workspace (a local clone), the review snapshot repo Claude reads, diffs, new-file detection                                                                                                   |
+| `relay/R/commands.R`         | 1051  | The commands a person types, the detached launch, and the check at `continue`                                                                                                                        |
+| `relay/R/driver.R`           | 1065  | The state machine, one function per step, the loop, the end of a run                                                                                                                                 |
+| `relay/R/qwen.R`             | 365   | One Qwen round through opencode: environment, caps, continuations, rate-limit back-off                                                                                                               |
+| `relay/R/checks.R`           | 1057  | The checks after each round, and the outside-world fingerprints (did a guard or config change during a run?)                                                                                         |
+| `relay/R/gate.R`             | 348   | The send gate: what may leave the machine for Claude; fails closed                                                                                                                                   |
+| `relay/R/review.R`           | 700   | The review packet, the Opus call, parsing the review's findings and verdict                                                                                                                          |
+| `relay/R/claude.R`           | 554   | The Claude calls (review and takeover), their permissions, the machine-wide lock                                                                                                                     |
+| `relay/R/briefing.R`         | 705   | What the relay writes when it stops: a plain-language briefing, and the phone ping                                                                                                                   |
+| `relay/R/dialog.R`           | 33    | A Yes/No dialog for the owner (Windows)                                                                                                                                                              |
+| `relay/R/profile.R`          | 753   | Measurement: the closing summary of a run, the trial tables                                                                                                                                          |
+| `relay/R/programs.R`         | 230   | The only place external programs start; fakes for tests; the child environment (no credentials passed on)                                                                                            |
+| `relay/R/paths.R`            | 48    | Where things live (Windows paths)                                                                                                                                                                    |
+| `relay/node/gate_scan.mjs`   |       | The send gate's scanner (identifier shapes from the data guard); `test_gate_scan.mjs` tests it                                                                                                       |
+| `relay/node/oc_stats.mjs`    |       | Reads a round's token usage from opencode's database                                                                                                                                                 |
+| `relay/prompts/*.md`         |       | What Qwen is told (`preamble`, `plan`, `implement`, `fix`, `retry`, `continue`) and what Claude is told (`review_plan`, `review_code`, `rereview`, `rereview_answer`, `takeover`, `verdict_missing`) |
+| `relay/config/oc_relay.json` |       | opencode settings for the relay's rounds (the model's limits)                                                                                                                                        |
+| `relay/dialog/ask_carl.ps1`  |       | The Windows dialog                                                                                                                                                                                   |
+| `guard/`                     |       | The opencode data guard and `/vouch` (see `../guardrails/README.md`)                                                                                                                                 |
+| `entry/`                     |       | Two front doors: a Claude Code skill and an opencode command that start runs from a chat                                                                                                             |
+| `stage2/`                    |       | Facts the code relies on, trial results, example briefs, and a toy task (`stage2/toy/`)                                                                                                              |
+| `docs/superpowers/`          |       | Design specs and implementation plans: the history of every decision                                                                                                                                 |
 
 ## Which test covers what
 

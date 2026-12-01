@@ -67,10 +67,12 @@ small). The spec's Task 3 is Task 5 here. Five runs in all.
 ### Task 1: Fingerprint skills' `.venv` folders by listing, not content (spec 6.8)
 
 **Files:**
+
 - Modify: `relay/R/checks.R` (`skills_sums()`, about line 313, and the comment above `skills_tree_keep()`, line 254)
 - Test: `relay/tests/testthat/test-checks.R`
 
 **Interfaces:**
+
 - Produces: `VENV_IN_SKILL <- "^[^/]+/(.+/)?\\.venv/"` (case-insensitive, matched against the path relative to
   `skills/`); `skills_sums(root, rel)` returns, for each `rel` matching it, `"meta:<size>:<mtime>"` (size in bytes;
   mtime as `sprintf("%.3f", as.numeric(file.mtime(...)))`), and its existing hash for every other file.
@@ -87,7 +89,7 @@ small). The spec's Task 3 is Task 5 here. Five runs in all.
   - `SKILL.md, scripts, .pyc and node_modules files beside a .venv are still content-hashed`: each rewritten with the same
     size and time → `"claude_skills"`.
 - [ ] **Step 2: Run** `filter = "^checks$"`. Expected: the new tests FAIL; one known failure at base ("testthat_counts.R
-  prints the counts line for a toy package") stays.
+      prints the counts line for a toy package") stays.
 - [ ] **Step 3: Implement** in `skills_sums()`; keep the manifest normalisation it does today. Update the comment.
 - [ ] **Step 4: Run** `filter = "^checks$"`. Expected: PASS except the known base failure.
 
@@ -100,6 +102,7 @@ folders dominate (no rule change in this task).
 ### Task 2: Gate shas kept for the run, and the dialog program (spec 6.5, 6.6, amendment 2)
 
 **Files:**
+
 - Modify: `relay/node/gate_scan.mjs`, `relay/node/test_gate_scan.mjs`
 - Modify: `relay/R/gate.R` (`parse_gate_output()`), `relay/R/review.R` (the gate hit at line 622 and `ended()`),
   `relay/R/driver.R` (both `step_out()` returns of `review_step()`, lines 539 and 542; the takeover gates 586-591;
@@ -111,6 +114,7 @@ folders dominate (no rule change in this task).
   (the "names the nine programs" test becomes ten, line 295), `relay/tests/testthat/setup.R` (global `dialog` fake)
 
 **Interfaces:**
+
 - Produces (scanner): every hit that names a file carries `"sha"` (64 lowercase hex, of the bytes scanned) and
   `"lf_sha"` (the sha of those bytes with every CRLF turned into LF; equal to `sha` when there is none). A diff-section
   hit carries only `"sha"`: the section's base-manifest sha when the file is in the manifest; else neither. The preamble
@@ -121,9 +125,9 @@ folders dominate (no rule change in this task).
   answer scans or the review-to-Qwen scan); the transition stores them as `stop$gate_shas` **and appends them to the
   state field `gate_shas_seen`** (character, unique, never cleared; `character(0)` in `new_run()`; a run_state field).
 - Produces (dialog): program name `"dialog"`; `real_program("dialog")` = `c(powershell_path(), "-NoProfile", "-File",
-  <ROOT>\relay\dialog\ask_carl.ps1)`. `ask_carl(run_id, title, text, timeout_s = dialog_timeout_s()) -> "yes" | "no" |
-  "error"`: runs `run_prog("dialog", character(), wd = <run folder>, env = child_env(run_id, extra =
-  c(RELAY_DIALOG_TITLE = title, RELAY_DIALOG_TEXT = text)), timeout = timeout_s)`; exit 0 → yes, 1 → no, anything else
+<ROOT>\relay\dialog\ask_carl.ps1)`. `ask_carl(run_id, title, text, timeout_s = dialog_timeout_s()) -> "yes" | "no" |
+"error"`: runs `run_prog("dialog", character(), wd = <run folder>, env = child_env(run_id, extra =
+c(RELAY_DIALOG_TITLE = title, RELAY_DIALOG_TEXT = text)), timeout = timeout_s)`; exit 0 → yes, 1 → no, anything else
   or a timeout → error. Never logs `text`. `dialog_timeout_s()` = `RELAY_DIALOG_TIMEOUT_S` if set to a positive number,
   else 1800. `ask_carl.ps1`: Windows Forms MessageBox, buttons YesNo, icon Warning, default Button2, option
   `DefaultDesktopOnly`, title and text from the two variables; exit 0 on Yes, 1 otherwise.
@@ -140,21 +144,21 @@ folders dominate (no rule change in this task).
   - `the preamble hit carries no sha`.
 - [ ] **Step 2: Failing R tests:**
   - `test-gate.R`: `parse_gate_output keeps sha and lf_sha per hit and NA where absent`; `a malformed sha or lf_sha
-    makes the output unusable`; `gate_hit_shas returns the unique shas of both columns`.
+makes the output unusable`; `gate_hit_shas returns the unique shas of both columns`.
   - `test-drive.R`: `a review gate stop records the hit file's sha in stop$gate_shas and gate_shas_seen` (scenario
     `write R/f.R|x <- 'XQ12345'`: `file_sha256()` of the review folder's `R/f.R` in both); `a takeover gate stop records
-    them`; `a gate_ws hit records them`; `an answer-scan gate stop records none`; `gate_shas_seen survives continue and a
-    second gate stop adds to it` (the driver clears `stop` at start, `driver.R:949-950`; `gate_shas_seen` stays).
+them`; `a gate_ws hit records them`; `an answer-scan gate stop records none`; `gate_shas_seen survives continue and a
+second gate stop adds to it` (the driver clears `stop` at start, `driver.R:949-950`; `gate_shas_seen` stays).
   - `test-dialog.R`: `ask_carl maps the fake's yes, no and exit2 to yes, no, error`; `ask_carl passes the title and
-    text to the dialog and logs neither` (the text holds `DIALOG-TEXT-MARKER`; the driver log and
+text to the dialog and logs neither` (the text holds `DIALOG-TEXT-MARKER`; the driver log and
     `logs\driver_errors.log` do not); `a dialog that does not answer within the timeout is error`
     (`RELAY_DIALOG_TIMEOUT_S = "2"`, scenario `hang`); `the real dialog program is refused in test mode`.
 - [ ] **Step 3: Run** `node --test relay/node/test_gate_scan.mjs` and the filters `^gate$`, `^drive$`, `^dialog$`,
-  `^programs$`. Expected: the new tests FAIL.
+      `^programs$`. Expected: the new tests FAIL.
 - [ ] **Step 4: Implement** as the Interfaces say. Thread the hits from the gate result through `ended()` and both
-  `review_step()` returns into `step_out()`.
+      `review_step()` returns into `step_out()`.
 - [ ] **Step 5: Run** the same commands, then `filter = "^(review|commands|no-direct-processes|briefing)$"`.
-  Expected: PASS.
+      Expected: PASS.
 
 Tasks 3 to 5 read the scanner's output, `gate_shas_seen` and `ask_carl()`.
 
@@ -166,12 +170,14 @@ Split from the original Task 3 on 2026-11-27 (Carl): this task adds the allow-li
 value, with unit tests; nothing in the driver calls the new functions yet. Task 4 applies them in running runs.
 
 **Files:**
+
 - Modify: `relay/R/checks.R` (`outside_stop_tier()` line 636: its `allow_list` entry, line 651, uses `allow_list_fp()`;
   the new allow-list functions)
 - Test: `relay/tests/testthat/test-checks.R` (also the stop-value test at line 462: `allow_list` now matches
   `^[0-9a-f]{32}/[0-9]+$`), `relay/tests/testthat/helper-drive.R` (`vouch_in_test()`)
 
 **Interfaces:**
+
 - Consumes: `gate_shas_seen` (Task 2).
 - Produces:
   - `ALLOW_HEADER <- "sha256\tpath\tadded"`; `ALLOW_LIST_RETRY_S <- 1`.
@@ -191,19 +197,19 @@ value, with unit tests; nothing in the driver calls the new functions yet. Task 
     gate; askable: none other, at least one outside; else stop); any error → `kind = "stop"` and a line in
     `logs\driver_errors.log`.
   - `accept_allow_list(run_id, verdict, fresh_stop, how = c("gate", "yes"), write = TRUE) -> list(warning = chr,
-    log_line = chr, fields = list(outside_chain = chain_of(fresh_stop)))`. Warning:
+log_line = chr, fields = list(outside_chain = chain_of(fresh_stop)))`. Warning:
     `<time> allow_list: <k> row(s) accepted (<j> for a gate stop, <m> by your Yes); rows <lines>`. With `write = TRUE`
     it appends the warning to `outside_warnings`, logs the line and writes `fields`; with `write = FALSE` it only
     returns them.
 - Test helper: `vouch_in_test(fx, file, sha = file_sha256(file)) -> int` appends `<sha>\t<normalised absolute
-  path>\t<time>` to both `Sys.getenv("RELAY_ALLOW")` and `<RELAY_STATE>/guard/oc_data_guard_allow.tsv` (creating the
+path>\t<time>` to both `Sys.getenv("RELAY_ALLOW")` and `<RELAY_STATE>/guard/oc_data_guard_allow.tsv` (creating the
   latter with `ALLOW_HEADER`), returns the row number.
 
 - [ ] **Step 1: Failing unit tests** in `test-checks.R` (private `RELAY_WORK` where other runs are involved):
   - `allow_list_fp holds the md5 and the size`; `absent` and a directory → `"absent"`.
   - `allow_list_rows reads one appended row`; `from absent: header then a row is ok`;
     `not ok: a removed, an edited or a reordered row; a truncated file; 2 or 4 fields; a bad sha; a relative path; a bare
-    md5 old value`.
+md5 old value`.
   - `a last line without LF is read again after a pause` (mock `Sys.sleep`; the second read has the LF) → ok; still
     without → not ok.
   - `a vouched path with å, ä or ö is read and hashed` (UTF-8 file under a temp folder named `vouch-åäö`).
@@ -221,8 +227,8 @@ value, with unit tests; nothing in the driver calls the new functions yet. Task 
 - [ ] **Step 2: Run** filter `^checks$`. Expected: the new tests FAIL; the known base failure stays.
 - [ ] **Step 3: Implement** as the Interfaces say.
 - [ ] **Step 4: Run** `^checks$`, then `^(drive|claude)$` (the new `allow_list` value must not break them).
-  Expected: PASS (`checks`: the known base failure only). Do not run `^commands$` (about 22 minutes; Claude runs it at
-  landing).
+      Expected: PASS (`checks`: the known base failure only). Do not run `^commands$` (about 22 minutes; Claude runs it at
+      landing).
 
 ---
 
@@ -232,6 +238,7 @@ Split from the original Task 3 on 2026-11-27 (Carl). Its line numbers are from b
 brief after Task 2 lands.
 
 **Files:**
+
 - Modify: `relay/R/checks.R` (`judge_allow_list()`; the comment at 432-439 for the before-round writes),
   `relay/R/driver.R` (`chain_moved()` 337, `outside_after()` 317, the before-records and `pre` at 442-449 and 594-597),
   `relay/R/claude.R` (the check inside the lock, 488), `relay/R/review.R` (a check before the review's `claude_call()`),
@@ -240,6 +247,7 @@ brief after Task 2 lands.
   `relay/tests/testthat/test-commands.R`
 
 **Interfaces:**
+
 - Consumes: `gate_shas_seen`, `ask_carl()` (Task 2); `allow_list_fp()`, `allow_list_rows()`, `allow_list_verdict()`,
   `accept_allow_list()`, `vouch_in_test()` (Task 3).
 - Produces:
@@ -262,27 +270,27 @@ brief after Task 2 lands.
   - `cut_round_compare()` passes `accept_allow = FALSE`; `driver_ended_changes()` does not judge.
 
 - [ ] **Step 1: Failing run tests** in `test-drive.R` (`drive_fixture()`; another run made with `toy_run()` and given
-  `gate_shas_seen = <sha of a file put in its review folder>`; dialog scenario files where the dialog matters):
+      `gate_shas_seen = <sha of a file put in its review folder>`; dialog scenario files where the dialog matters):
   - `a vouch for another run's gate stop between rounds: the next round runs, no dialog, outside_warnings has counts and
-    row numbers but no path, the chain is re-based, no run_state stop`.
+row numbers but no path, the chain is re-based, no run_state stop`.
   - `the same vouch during a Qwen round (plant_in_first_fix): no stop, no dialog`.
   - `an outside vouch during a Qwen round: dialog yes → no stop; no → an outside stop naming allow_list; exit2 → the same
-    stop`.
+stop`.
   - `an outside vouch before a review call: dialog yes → the review runs; no → outside_before`.
   - `an outside vouch inside the takeover's lock: the call is made, nothing written in the lock; the bracket after it
-    asks`.
+asks`.
   - `a change between the accepted check and the re-taken before-record (settings.json written by a mock of
-    outside_fingerprints' second call) is outside_before`.
+outside_fingerprints' second call) is outside_before`.
   - `a vouch plus a changed settings.json: a stop naming both labels, no dialog, the chain not re-based`.
   - `a removed allow-list row during a round: an outside stop, no dialog`.
   - `no vouched path appears in outside_warnings, driver.log, driver_errors.log, runs.tsv or any packet file`
     (a vouched path holding `VOUCH-PATH-MARKER`, checked after the scenarios above).
 - [ ] **Step 2: Failing test** in `test-commands.R`: `a cut round with only a gate-stop vouch still stops at continue
-  (no acceptance in the cut-round check)`.
+(no acceptance in the cut-round check)`.
 - [ ] **Step 3: Run** filters `^drive$`, `^claude$`, `^commands$`, `^review$`. Expected: the new tests FAIL.
 - [ ] **Step 4: Implement** as the Interfaces say; update the comment at `checks.R:432-439` for the before-round writes.
 - [ ] **Step 5: Run** the four filters, then `^(checks|gate|dialog|briefing|programs)$`. Expected: PASS (`checks`: the
-  known base failure only).
+      known base failure only).
 
 **Live check after landing (Claude and Carl):** a toy run; during its first Qwen round Carl vouches an unrelated file
 in opencode; at the round's end the real dialog appears from the real driver; Yes → the run goes on.
@@ -294,6 +302,7 @@ Task 5 calls `allow_list_verdict()`, `accept_allow_list(write = FALSE)` and `ask
 ### Task 5: The check at `continue`, the dialog for outside stops, and `relay.R vouch` (spec 6.7, amendments 3-4)
 
 **Files:**
+
 - Modify: `relay/R/commands.R` (`cmd_continue()` 547, `resume_plan()` 284, new `cmd_vouch()`), `relay/R/briefing.R`
   (the general gate body, lines 497-519 only), `relay/R/programs.R` (program `vouch`), `relay/tests/testthat/setup.R`
   (global `vouch` fake)
@@ -303,6 +312,7 @@ Task 5 calls `allow_list_verdict()`, `accept_allow_list(write = FALSE)` and `ask
   programs)
 
 **Interfaces:**
+
 - Consumes: `allow_list_verdict()`, `accept_allow_list(write = FALSE)`, `chain_changes()`, `ask_carl()`,
   `gate_shas_seen`, `OUTSIDE_GLOSS`, `last_gate_hits()`.
 - Produces:
@@ -311,9 +321,9 @@ Task 5 calls `allow_list_verdict()`, `accept_allow_list(write = FALSE)` and `ask
     returns empty fields). `fields` holds `outside_chain` and `fingerprints` from one `outside_fingerprints()` call when
     something was accepted.
   - The `outside` branch of `resume_plan()` asks `ask_carl()` before it re-takes the record: title `llm-relay run <id>:
-    continue`, text naming the stop's labels with glosses and "Has this been looked at, and should the run go on?". No or
+continue`, text naming the stop's labels with glosses and "Has this been looked at, and should the run go on?". No or
     error → `list(msg = "run <id>: nothing was restarted: you did not confirm the outside change(s) in the dialog. Look
-    at them, then run continue again.")`.
+at them, then run continue again.")`.
   - Program `vouch`: `real_program("vouch")` = `c(<node>, <ROOT>\guard\oc_data_guard_vouch.mjs)`; in
     `REFUSED_IN_TEST`. `fake_vouch.R` mimics the guard script: when its argument's path is already in the state allow
     list it prints `Already vouched ...` and adds nothing; otherwise it appends a row for the argument to `RELAY_ALLOW`
@@ -321,12 +331,12 @@ Task 5 calls `allow_list_verdict()`, `accept_allow_list(write = FALSE)` and `ask
   - `cmd_vouch(run_id) -> exit status`: refused (2) unless the run is stopped with stop kind `gate`. Targets: the hits
     of the last gate run (`last_gate_hits()`) that name a file inside the run folder (tree hits resolved against
     `review\`, packet hits as recorded), whose current sha is in `stop$gate_shas`, unique. For each, `run_prog("vouch",
-    <absolute path>)` (the guard's dialog confirms each). After each, it checks that the allow list now holds a row
+<absolute path>)` (the guard's dialog confirms each). After each, it checks that the allow list now holds a row
     with the file's sha (either line-ending form): the guard's `isVouched()` accepts a path vouched at older content
     and then adds no row ("Already vouched"; seen 2026-11-27 on BiancaTransfer and b1-t7; fixed in the guard task).
     Prints only `vouch: <k> of <n> file(s) vouched; <a> not added by the guard (an older version of the file was
-    vouched at the same path: a known guard bug, fixed in the next task); <m> hit(s) a vouch cannot clear (lines added
-    in the diff, or a file name)`. Exit 0.
+vouched at the same path: a known guard bug, fixed in the next task); <m> hit(s) a vouch cannot clear (lines added
+in the diff, or a file name)`. Exit 0.
 
 Behaviour of `continue_outside_check()` (spec 6.7 steps 1-6): an error or `outside_record` → skip (one fixed driver-log
 line). Only a silent `allow_list` change → accept, line `continue: accepted <k> new allow-list row(s) vouching the
@@ -341,36 +351,37 @@ nothing written.
 
 General gate-stop briefing (briefing.R 497-519 only; the answer and review-to-Qwen bodies say a vouch cannot clear them
 and stay as they are), exact lines added under the options:
+
 - `To vouch for the matched file(s), PowerShell: Rscript C:/Users/carbr446/Dev/llm-relay/relay.R vouch <run id>`
   (the relay root as `relay_root()` gives it, forward slashes).
 - `Then continue, PowerShell: Rscript C:/Users/carbr446/Dev/llm-relay/relay.R continue <run id>`
 - `continue accepts those vouches by itself and says so. Hits on lines added in the diff cannot be vouched: edit the
-  file instead.`
+file instead.`
 
 - [ ] **Step 1: Failing tests** in `test-commands.R`:
   - `gate stop on a REPORT.md hit; relay.R vouch vouches packet\REPORT.md; continue prints the acceptance line, no
-    dialog, the driver starts, and the review runs without an outside stop` (end to end with `drive_here()`; the Qwen
+dialog, the driver starts, and the review runs without an outside stop` (end to end with `drive_here()`; the Qwen
     report text holds `XQ12345`, as in `test-briefing.R:365`).
   - `relay.R vouch: refused unless stopped on a gate; vouches only hit files inside the run folder whose sha is in
-    stop$gate_shas; counts a diff added-line hit as not clearable; prints no path` (`VOUCH-PATH-MARKER` in a hit file
+stop$gate_shas; counts a diff added-line hit as not clearable; prints no path` (`VOUCH-PATH-MARKER` in a hit file
     name stays out of the output).
   - `relay.R vouch on a hit file whose path was vouched at older content reports it as not added by the guard, and
-    continue then asks the dialog` (vouch the file, change its content, gate stop, `cmd_vouch()`).
+continue then asks the dialog` (vouch the file, change its content, gate stop, `cmd_vouch()`).
   - `the same row on a carl stop asks the dialog`.
   - `claude_skills changed while stopped: dialog yes → outside_chain and fingerprints re-taken, the warning line, the
-    driver starts; dialog no → exit status 2 and state.json byte-identical`.
+driver starts; dialog no → exit status 2 and state.json byte-identical`.
   - `a removed allow-list row while stopped asks the dialog; no → refused`.
   - `continue of an outside stop asks the dialog: yes → as today; no → refused, nothing written`.
   - `a refusal comes before the --note file is written and before the answer scan`.
   - `outside_record, stopped_by_carl, a running run with a dead driver and a harness stop naming outside labels: no new
-    check, today's behaviour`.
+check, today's behaviour`.
   - `an old-format allow_list record (bare md5) with an appended row asks the dialog`.
   - `the continue output and the warning name no vouched path`.
 - [ ] **Step 2: Failing test** in `test-briefing.R`: `the general gate-stop briefing gives the vouch and continue lines
-  for PowerShell with the run id`; `the answer and review-to-Qwen gate bodies are unchanged`.
+for PowerShell with the run id`; `the answer and review-to-Qwen gate bodies are unchanged`.
 - [ ] **Step 3: Run** filters `^commands$`, `^briefing$`, `^programs$`. Expected: the new tests FAIL.
 - [ ] **Step 4: Implement** as the Interfaces say; `relay.R` dispatches `vouch` to `cmd_vouch()` as it does the other
-  commands (check `parse_command_args()`).
+      commands (check `parse_command_args()`).
 - [ ] **Step 5: Run** the three filters, then the full suite. Expected: PASS except the known `checks` base failure.
 
 **After landing (Claude and Carl):** one live gate stop on a toy run with a REPORT.md hit: Carl runs the briefing's

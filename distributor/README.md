@@ -45,6 +45,7 @@ brief.md ──► relay.R start ──► send gate ──► Qwen (opencode) p
                                 │                                                         │
                      a stop: briefing + ping                               briefing + ping; relay.R take
 ```
+
 \* only with `plan_stage: yes`; with an approved plan as the spec (`plan_stage: no`) Qwen implements directly.
 
 1. **A brief** (`brief.md`) names the repo, the starting commit, a sensitivity class, the spec (or an approved plan),
@@ -68,17 +69,17 @@ the brief, starts the run, ends) and `entry/opencode-relay.md` (an opencode `/re
 
 ## What it relies on
 
-| Needed | Used for | Where the code expects it |
-|---|---|---|
-| Windows, PowerShell 5.1 | detached driver launch, pings, the vouch dialog | `relay/R/commands.R` (`launch_detached`), `relay/R/programs.R` |
-| R 4.6 with **renv** | the relay itself (about 7,300 lines in `relay/R/`) | `renv.lock`; `relay.R` activates the project library |
-| Git for Windows (**Git Bash**) | the test command runs as `bash -c` | `%LOCALAPPDATA%\Programs\Git\bin\bash.exe` (per-user install), `programs.R` |
-| git, Node.js | git everywhere; Node runs the send gate | on `PATH` |
-| **opencode** with a provider for the coder model | Qwen's rounds | newest WinGet install `SST.opencode_*`, `programs.R` |
-| An OpenAI-compatible model endpoint | the coder: `scilifelab/Qwen/Qwen3.8-27B` on SciLifeLab OpenLLM | `QWEN_MODEL` in `relay/R/qwen.R`; limits in `relay/config/oc_relay.json`; the provider and key in your global opencode config |
-| **Claude Code** CLI, logged in | reviews (Opus) and takeovers (Sonnet) | `%USERPROFILE%\.local\bin\claude.exe`, `programs.R`; flags in `relay/R/claude.R` (`claude_run`) |
-| `~/.claude/llm-egress-policy.json` | the send gate's list of governed projects | read by `guard/oc_data_guard.js` (`loadConfig`) |
-| `toast.ps1` | the ping (desktop toast and phone push) | `%LOCALAPPDATA%\onboard-tools\toast.ps1`, `programs.R`; called in `relay/R/briefing.R` |
+| Needed                                           | Used for                                                       | Where the code expects it                                                                                                     |
+| ------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Windows, PowerShell 5.1                          | detached driver launch, pings, the vouch dialog                | `relay/R/commands.R` (`launch_detached`), `relay/R/programs.R`                                                                |
+| R 4.6 with **renv**                              | the relay itself (about 7,300 lines in `relay/R/`)             | `renv.lock`; `relay.R` activates the project library                                                                          |
+| Git for Windows (**Git Bash**)                   | the test command runs as `bash -c`                             | `%LOCALAPPDATA%\Programs\Git\bin\bash.exe` (per-user install), `programs.R`                                                   |
+| git, Node.js                                     | git everywhere; Node runs the send gate                        | on `PATH`                                                                                                                     |
+| **opencode** with a provider for the coder model | Qwen's rounds                                                  | newest WinGet install `SST.opencode_*`, `programs.R`                                                                          |
+| An OpenAI-compatible model endpoint              | the coder: `scilifelab/Qwen/Qwen3.8-27B` on SciLifeLab OpenLLM | `QWEN_MODEL` in `relay/R/qwen.R`; limits in `relay/config/oc_relay.json`; the provider and key in your global opencode config |
+| **Claude Code** CLI, logged in                   | reviews (Opus) and takeovers (Sonnet)                          | `%USERPROFILE%\.local\bin\claude.exe`, `programs.R`; flags in `relay/R/claude.R` (`claude_run`)                               |
+| `~/.claude/llm-egress-policy.json`               | the send gate's list of governed projects                      | read by `guard/oc_data_guard.js` (`loadConfig`)                                                                               |
+| `toast.ps1`                                      | the ping (desktop toast and phone push)                        | `%LOCALAPPDATA%\onboard-tools\toast.ps1`, `programs.R`; called in `relay/R/briefing.R`                                        |
 
 Local state lives outside the repo: run folders in `%LOCALAPPDATA%\llm-relay-work\` (override: `RELAY_WORK`),
 logs, briefs and the guard's allow list in `%LOCALAPPDATA%\llm-relay\` (override: `RELAY_STATE`).
@@ -108,6 +109,7 @@ want to simplify rather than port:
 Nothing below has been tried; it is where to look, from reading the code.
 
 **On another Windows machine** (likely the smaller job):
+
 - Install R 4.6, then in the repo folder `Rscript -e "renv::restore()"`.
 - Git: a system-wide Git install is not found; change `git_bash_path()` in `relay/R/programs.R`.
 - opencode: if not installed through WinGet, change `opencode_path()` (for example to `on_path("opencode")`).
@@ -127,6 +129,7 @@ Nothing below has been tried; it is where to look, from reading the code.
   form (commit `1e4f390`).
 
 **On a Mac** (a port, not a configuration):
+
 - Paths are built as Windows paths throughout: `native_path()` in `relay/R/paths.R` turns `/` into `\`, and
   `local_app_data()` is required by `programs.R`. Both need a platform switch; `RELAY_WORK` and `RELAY_STATE` can
   already point the state elsewhere.
@@ -165,15 +168,15 @@ Nothing below has been tried; it is where to look, from reading the code.
 
 ## Reading guide
 
-| To understand | Read |
-|---|---|
-| Why it exists and the design decisions (classes, gate, stops, takeovers) | `docs/superpowers/specs/2026-10-29-stage2-relay-design.md` |
-| What is planned next (checkpoint reviews, Python support) | `docs/superpowers/specs/2026-11-17-relay-build1-design.md`, `docs/superpowers/plans/2026-11-17-relay-build1.md` |
-| Facts about opencode and Claude Code behaviour the code relies on | `stage2/FACTS.md` |
-| How it performed, incidents, accepted risks | `stage2/RESULTS.md` |
-| The sensitivity classes | `routing/ROUTING.md` |
-| The vouch rule and the check at `continue` (option A, the newest work) | `docs/superpowers/specs/2026-11-27-option-a-vouch-rule-design.md`, `docs/superpowers/plans/2026-11-27-option-a-vouch-rule.md` |
-| Rules for agents working in this repository | `../AGENTS.md` |
+| To understand                                                            | Read                                                                                                                          |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Why it exists and the design decisions (classes, gate, stops, takeovers) | `docs/superpowers/specs/2026-10-29-stage2-relay-design.md`                                                                    |
+| What is planned next (checkpoint reviews, Python support)                | `docs/superpowers/specs/2026-11-17-relay-build1-design.md`, `docs/superpowers/plans/2026-11-17-relay-build1.md`               |
+| Facts about opencode and Claude Code behaviour the code relies on        | `stage2/FACTS.md`                                                                                                             |
+| How it performed, incidents, accepted risks                              | `stage2/RESULTS.md`                                                                                                           |
+| The sensitivity classes                                                  | `routing/ROUTING.md`                                                                                                          |
+| The vouch rule and the check at `continue` (option A, the newest work)   | `docs/superpowers/specs/2026-11-27-option-a-vouch-rule-design.md`, `docs/superpowers/plans/2026-11-27-option-a-vouch-rule.md` |
+| Rules for agents working in this repository                              | `../AGENTS.md`                                                                                                                |
 
 Code comments cite rulings ("ruling T6.2", "round 1, I3"); they refer to review rounds recorded during the build
 and are explained in the comment itself.
@@ -185,21 +188,22 @@ Rscript -e "testthat::test_dir('relay/tests/testthat', stop_on_failure = TRUE)" 
 node --test guard/test_oc_data_guard.mjs                                            # the data guard (any OS, Node 22+)
 node --test relay/node/test_gate_scan.mjs                                           # the send gate (any OS, Node 22+)
 ```
+
 The relay tests never start the real opencode, Claude or toast: they use the fakes in `relay/tests/fakes/`
 (`RELAY_FAKE_<PROGRAM>`), and test mode refuses the real programs.
 
 ## Folders
 
-| Path | What |
-|---|---|
-| `relay.R`, `relay/R/` | the relay: entry point and code (`commands.R` for the commands, `driver.R` for the run steps) |
-| `relay/prompts/` | the prompts sent to Qwen and Claude |
-| `relay/node/` | the send gate scanner and opencode usage statistics |
-| `relay/config/oc_relay.json` | opencode settings for the relay's rounds |
-| `relay/tests/` | `testthat` tests and fake programs |
-| `entry/` | the two front doors (Claude Code skill, opencode command) |
-| `guard/` | the opencode data guard and `/vouch` |
-| `routing/` | the sensitivity classes |
-| `stage2/` | facts, trial results, example briefs, the toy task (`stage2/toy/`, `stage2/make_toy_repo.R`) |
-| `quota_check/PLAN.md` | how the quota weight of an Opus token was measured |
-| `docs/superpowers/` | design specs and implementation plans |
+| Path                         | What                                                                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------------- |
+| `relay.R`, `relay/R/`        | the relay: entry point and code (`commands.R` for the commands, `driver.R` for the run steps) |
+| `relay/prompts/`             | the prompts sent to Qwen and Claude                                                           |
+| `relay/node/`                | the send gate scanner and opencode usage statistics                                           |
+| `relay/config/oc_relay.json` | opencode settings for the relay's rounds                                                      |
+| `relay/tests/`               | `testthat` tests and fake programs                                                            |
+| `entry/`                     | the two front doors (Claude Code skill, opencode command)                                     |
+| `guard/`                     | the opencode data guard and `/vouch`                                                          |
+| `routing/`                   | the sensitivity classes                                                                       |
+| `stage2/`                    | facts, trial results, example briefs, the toy task (`stage2/toy/`, `stage2/make_toy_repo.R`)  |
+| `quota_check/PLAN.md`        | how the quota weight of an Opus token was measured                                            |
+| `docs/superpowers/`          | design specs and implementation plans                                                         |
