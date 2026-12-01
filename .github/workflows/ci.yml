@@ -49,10 +49,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-      - name: transfer
+      - name: BiancaTransfer suite (src/tests/run_tests.R)
         working-directory: sensitive-hpc/BiancaTransfer
         run: bash src/run.sh tests
-      - name: tests
+      - name: toy task suite (tests/run_tests.R)
         working-directory: distributor/stage2/toy
         run: bash "${GITHUB_WORKSPACE}/sensitive-hpc/BiancaTransfer/src/run.sh" tests
 
