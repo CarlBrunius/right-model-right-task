@@ -513,9 +513,13 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK,
       "  Upload the directory '", bundle_id, "' itself, so the receiver ends up with\n",
       "    ", WBP, "/to_bianca/", bundle_id, "/\n",
       "  and nothing loose at its wharf root.\n", sep = "")
+  # In the container (D35): the image this bundle carries, or the one installed.
+  RUN <- paste0("apptainer exec -B /proj ",
+                if (!is.null(sif)) paste0(WBP, "/to_bianca/", bundle_id, "/", SIF_NAME)
+                else file.path(.SC_CFG$log_dir, SIF_NAME), " ")
   cat("\nThen on the RECEIVING host, from its project root:\n",
-      "  bash ", WBP, "/to_bianca/", bundle_id, "/move.sh            # dry run: validate + plan\n",
-      "  bash ", WBP, "/to_bianca/", bundle_id, "/move.sh --apply    # place\n", sep = "")
+      "  ", RUN, "bash ", WBP, "/to_bianca/", bundle_id, "/move.sh            # dry run: validate + plan\n",
+      "  ", RUN, "bash ", WBP, "/to_bianca/", bundle_id, "/move.sh --apply    # place\n", sep = "")
   if (WB_DEFAULT)
     cat("\n  <its wharf> is wharf_bianca in sync.conf -- still the default here, so set it before carrying.\n", sep = "")
   else

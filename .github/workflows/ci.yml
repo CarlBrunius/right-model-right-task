@@ -27,14 +27,14 @@ jobs:
   r:
     runs-on: ubuntu-latest
     env:
-      # R, bash and the tools, from sensitive-hpc/BiancaTransfer/environment.yml.
+      # R, bash and the tools, from sensitive-hpc/BiancaTransfer/environment.yml;
+      # the toy task uses it directly, BiancaTransfer through src/run.sh.
       IMAGE: community.wave.seqera.io/library/transfer:fdfa0209ceedb536
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
       - name: BiancaTransfer
-        run: >-
-          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD"
-          -w "$PWD/sensitive-hpc/BiancaTransfer" "$IMAGE" Rscript src/tests/run_tests.R
+        working-directory: sensitive-hpc/BiancaTransfer
+        run: bash src/run.sh tests
       - name: Toy task
         run: >-
           docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD"

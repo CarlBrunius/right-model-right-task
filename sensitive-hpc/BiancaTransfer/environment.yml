@@ -1,9 +1,8 @@
-# BiancaTransfer's runtime: base R, bash, sha256sum, cmp and find for move.sh,
-# git for pack_transfer.R. The code itself still keeps to Bianca's floor
-# (R 3.6.0, bash 4.2); see AGENTS.md.
+# BiancaTransfer's runtime on both hosts (D35): base R, bash, sha256sum, cmp and
+# find for move.sh, git for pack_transfer.R. src/run.sh runs the tools in it.
 #
 # After changing a pin, rebuild, then update conda.lock and the image references
-# in README.md and .github/workflows/ci.yml:
+# in src/run.sh, README.md and .github/workflows/ci.yml:
 #   wave --conda-file environment.yml --freeze -o json                 # Docker; gives its buildId
 #   wave --conda-file environment.yml --freeze --singularity           # .sif
 #   curl -s https://wave.seqera.io/v1alpha1/builds/<buildId>/condalock > conda.lock

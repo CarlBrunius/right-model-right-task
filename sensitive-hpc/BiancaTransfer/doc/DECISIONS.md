@@ -2033,3 +2033,26 @@ An image is runtime, not project content, and at half a gigabyte every
 set packs no bundle. An installed placer older than this entry halts on the
 image as a stray; place that bundle with its own `move.sh` and
 `--accept-new-placer`.
+
+## D35 · The container is required on both hosts
+
+**Decided 2026-12-01 by the operator.** Every tool runs in the image built from
+`environment.yml`, on the workstation and on Bianca. `src/run.sh <tool>` starts
+it with the first engine it finds: Apptainer or Singularity with
+`log_dir/transfer.sif`, then Docker, then a conda environment named `transfer`.
+
+**The floors go.** Base R 3.6.0 and bash 4.2 bound the code because it ran on
+Bianca's own R and bash. It now runs on the container's (R 4.5.3, bash 5.3), so
+those are the floor. `src/run.sh` alone runs on the host, before any container:
+it stays plain bash and reads no `sync.conf`.
+
+**The first image needs no native run.** It reaches Bianca in a bundle
+(`--with-sif`, D34), and the command `pack_transfer.R` prints runs that bundle's
+own `move.sh` in the image it carries. From then on `src/run.sh` uses the
+installed copy.
+
+**Required, not enforced.** The tools still run outside a container; nothing
+checks. The test suite and CI run in the image.
+
+**Not done here.** The iris walkthrough (`scenario/iris/`) still runs the tools
+with the host's R.

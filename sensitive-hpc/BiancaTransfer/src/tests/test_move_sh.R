@@ -1678,6 +1678,9 @@ wr(SIF32, SIFB)
 p32 <- r_run(L32, "src/pack_transfer.R", "--pack", "--with-sif")
 expect(p32$status == 0L, paste("--with-sif packs -", p32$out))
 expect(grepl("container image", p32$out, fixed = TRUE), "the packer reports the image it carries")
+expect(grepl(paste0("apptainer exec -B /proj <its wharf>/to_bianca/", BID, "/transfer.sif bash <its wharf>/to_bianca/", BID, "/move.sh"),
+             p32$out, fixed = TRUE),
+       "...and tells the receiver to place it with the image it carries, so a first run needs no image there yet")
 B32 <- file.path(L32, "wharf/to_bianca", BID)
 expect(identical(rd(file.path(B32, "transfer.sif")), SIFB),
        "the image travels as transfer.sif, byte for byte, in the same bundle")
