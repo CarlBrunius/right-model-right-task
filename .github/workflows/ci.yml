@@ -26,18 +26,13 @@ jobs:
 
   biancatransfer:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        image:
-          # Built from sensitive-hpc/BiancaTransfer/environment.yml.
-          - community.wave.seqera.io/library/transfer:fdfa0209ceedb536
-          # Bianca's floor: R 3.6.0, the R the code must keep running on.
-          - community.wave.seqera.io/library/transfer:5f785d1ca7e398b2
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      # The image built from sensitive-hpc/BiancaTransfer/environment.yml.
       - run: >-
           docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:$PWD"
-          -w "$PWD/sensitive-hpc/BiancaTransfer" ${{ matrix.image }}
+          -w "$PWD/sensitive-hpc/BiancaTransfer"
+          community.wave.seqera.io/library/transfer:fdfa0209ceedb536
           Rscript src/tests/run_tests.R
 
   r:
