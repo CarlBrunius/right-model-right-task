@@ -33,4 +33,4 @@ jobs:
         run: bash src/run.sh tests
       - name: Toy task
         working-directory: distributor/stage2/toy
-        run: bash ../../../sensitive-hpc/BiancaTransfer/src/run.sh exec Rscript tests/run_tests.R
+        run: bash "$GITHUB_WORKSPACE/sensitive-hpc/BiancaTransfer/src/run.sh" exec Rscript tests/run_tests.R
