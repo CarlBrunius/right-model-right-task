@@ -5,7 +5,7 @@
 # USAGE (from the PROJECT ROOT):
 #   bash src/run.sh <tool> [args...]
 #   tool: preflight | sync_check | pack_transfer | postrun | stage_review | move | tests
-#   bash src/run.sh exec <command> [args...]   # any command, from any folder
+#   tests runs src/tests/run_tests.R, or tests/run_tests.R where there is no src/tests
 #
 # The engine is the first that works, in this order:
 #   1. apptainer or singularity, with BT_SIF (default archive/transfer_log/transfer.sif)
@@ -28,8 +28,7 @@ tool="$1"; shift
 case "$tool" in
   preflight|sync_check|pack_transfer|postrun|stage_review) set -- Rscript "src/$tool.R" "$@" ;;
   move)  set -- bash src/move.sh "$@" ;;
-  tests) set -- Rscript src/tests/run_tests.R "$@" ;;
-  exec)  [ "$#" -ge 1 ] || usage ;;
+  tests) t=src/tests/run_tests.R; [ -f "$t" ] || t=tests/run_tests.R; set -- Rscript "$t" "$@" ;;
   *)     echo "run.sh: unknown tool '$tool'" >&2; usage ;;
 esac
 

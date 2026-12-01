@@ -54,7 +54,7 @@ jobs:
         run: bash src/run.sh tests
       - name: tests
         working-directory: distributor/stage2/toy
-        run: bash "${GITHUB_WORKSPACE}/sensitive-hpc/BiancaTransfer/src/run.sh" exec Rscript tests/run_tests.R
+        run: bash "${GITHUB_WORKSPACE}/sensitive-hpc/BiancaTransfer/src/run.sh" tests
 
   # The one check to require in branch protection: green when every test job passed or was skipped by the filter.
   confirm-pass:
