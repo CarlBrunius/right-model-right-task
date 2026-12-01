@@ -166,9 +166,10 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
   community.wave.seqera.io/library/transfer:fdfa0209ceedb536 Rscript src/pack_transfer.R
 ```
 
-On Bianca, carry `transfer.sif` in once, in binary mode, and move it out of the wharf
-(`move.sh` halts on a loose file there) to a folder outside the tracked directories.
-Then: `apptainer exec -B /proj <folder>/transfer.sif bash src/move.sh`.
+To send the image to Bianca, pack it with a change set (D34):
+`Rscript src/pack_transfer.R --pack --with-sif=transfer.sif`. `move.sh` checks its
+hash and installs it as `archive/transfer_log/transfer.sif`, replacing the last one;
+run from there with `apptainer exec -B /proj archive/transfer_log/transfer.sif bash src/move.sh`.
 
 Rebuild with [Wave](https://docs.seqera.io/wave): `wave --conda-file environment.yml --freeze`,
 plus `--singularity` for the `.sif`.
@@ -195,19 +196,19 @@ Bianca.
 |---|---|---|
 | `src/preflight.R` | both | can this host run the protocol? Checks R, bash, the sha256 tool, `sync.conf`, the wharf and the baseline; prints `N pass, N warn, N FAIL` |
 | `src/sync_check.R` | both | `verify`: does the tree match the baseline manifest? `write`: author or advance the baseline (Bianca only) |
-| `src/pack_transfer.R` | workstation | the inbound leg: classify what changed against the baseline, `--pack` a bundle into `wharf/to_bianca/` |
+| `src/pack_transfer.R` | workstation | the inbound leg: classify what changed against the baseline, `--pack` a bundle into `wharf/to_bianca/` (`--with-sif=` adds a container image) |
 | `src/move.sh` | Bianca | place an inbound bundle into the tree: hash-checked, journaled, never clobbers a file that drifted (`--apply`) |
 | `src/postrun.R` | Bianca | the outbound gate: screen `results/` (identifier shapes, small counts, file types, contents), `--pack` the review bundle |
 | `src/stage_review.R` | workstation | check a review bundle and, with `--apply`, archive and place it |
 | `src/config.R`, `src/config.sh` | both | read `sync.conf` (one parser per language, tested to agree) |
 | `src/name_gate.R`, `src/overrides.R` | both | the gate's rules (the outbound gate, and the name checks on the inbound leg), and the reviewed exceptions in `doc/sensitivity_overrides.tsv` |
 | `src/hash_util.R`, `src/manifest_io.R`, `src/bundle_util.R` | both | sha256 of raw bytes, the manifest format, the bundle layout |
-| `src/tests/` | — | the test suite: `Rscript src/tests/run_tests.R` from this folder, about 1,580 assertions, `0 failed` |
+| `src/tests/` | — | the test suite: `Rscript src/tests/run_tests.R` from this folder, about 1,600 assertions, `0 failed` |
 | `sync.conf` | both | every setting, one byte-identical file on both hosts |
 | `environment.yml`, `conda.lock` | either | the runtime for a container or conda environment (see *Running in a container*) |
 | `doc/identifiers.tsv`, `doc/allowlist.tsv`, `doc/sensitivity_overrides.tsv` | — | the three policy files, shipped empty (see above) |
 | `scenario/iris/` | — | the worked example: `README.md` (the walkthrough), `LAPTOP.md` (no Bianca), the analysis scripts for two cycles, and the answer key in `reference/` |
-| `doc/` | — | `THREAT_MODEL.md`, `DECISIONS.md` (D1–D33), `TASKS.md` (the queue), `IRIS_SCENARIO.md` (how the example was designed) |
+| `doc/` | — | `THREAT_MODEL.md`, `DECISIONS.md` (D1–D34), `TASKS.md` (the queue), `IRIS_SCENARIO.md` (how the example was designed) |
 
 ## Known bugs
 

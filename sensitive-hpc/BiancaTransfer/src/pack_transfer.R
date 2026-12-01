@@ -9,6 +9,13 @@
 # USAGE (from the PROJECT ROOT):
 #   Rscript src/pack_transfer.R              # DRY RUN: classify and report, write nothing
 #   Rscript src/pack_transfer.R --pack       # write the bundle
+#   Rscript src/pack_transfer.R --pack --with-sif=transfer.sif
+#                                            # ...and carry a container image in it
+#
+# --with-sif=PATH copies a container image into the bundle as transfer.sif and
+# records its hash in BUNDLE_META.tsv. move.sh verifies it and installs it as
+# log_dir/transfer.sif, replacing the last one. It rides with a change set:
+# with nothing to push, there is no bundle to carry it.
 #
 # WHAT TRAVELS, AND WHAT DOES NOT
 # Local authors analysis/ src/ doc/ (spec sec 2). results/ is BIANCA-OWNED and is
@@ -65,9 +72,14 @@ if (length(.miss))
        paste(.SC_CFG$push_dirs, collapse = " "), " -- from ", .SC_CFG$.source)
 
 args    <- commandArgs(trailingOnly = TRUE)
-bad     <- setdiff(args, c("--pack"))
+sif_arg <- grep("^--with-sif=", args, value = TRUE)
+bad     <- setdiff(args, c("--pack", sif_arg))
 if (length(bad)) stop("unknown argument(s): ", paste(bad, collapse = " "))
+if (length(sif_arg) > 1L) stop("--with-sif given more than once")
 PACK    <- "--pack" %in% args
+SIF     <- if (length(sif_arg)) sub("^--with-sif=", "", sif_arg) else NULL
+if (!is.null(SIF) && (!file.exists(SIF) || dir.exists(SIF)))
+  stop("--with-sif: not a file: ", SIF)
 
 # Local authors these. results/ is deliberately absent -- see the header.
 PUSH_DIRS <- .SC_CFG$push_dirs
@@ -78,6 +90,7 @@ WHARF     <- file.path(.SC_CFG$wharf_local, "to_bianca")
 # (the bundle is precisely what updates it), and a bundle is then a self-contained
 # unit -- the archived transfer_log holds the exact placer that ran.
 MOVE_SH   <- file.path(.TOOL, "move.sh")
+SIF_NAME  <- "transfer.sif"   # move.sh knows the same name
 
 halt <- function(...) {
   cat("\nHALT: ", ..., "\n", "Nothing was packed.\n", sep = "")
@@ -202,7 +215,7 @@ classify_push <- function(manifest = MANIFEST) {
 
 # --- pack ---------------------------------------------------------------------
 
-pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
+pack_transfer <- function(manifest = MANIFEST, pack = PACK, sif = SIF) {
   cl   <- classify_push(manifest)
   base <- cl$base
   pay  <- cl$payload
@@ -385,6 +398,8 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
         "         the safety net for the exact bytes you are about to move.\n", sep = "")
 
   cat("\nbundle_id ", bundle_id, "   -> ", bdir, "\n", sep = "")
+  if (!is.null(sif))
+    cat("container image ", sif, " (", file.info(sif)$size, " bytes) -> ", SIF_NAME, "\n", sep = "")
 
   if (!pack) {
     cat("\nDRY RUN -- nothing written. Re-run with --pack.\n")
@@ -405,6 +420,7 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
   # Computed before the bundle dir exists, so a hashing failure leaves no
   # half-built bundle behind that would block the next pack (spec 5.6).
   SYNC_CONF_HASH <- config_file_hash()
+  sif_hash <- if (!is.null(sif)) content_hash(sif, "binary")
 
   dir.create(bdir, recursive = TRUE, showWarnings = FALSE)
   ok <- TRUE
@@ -417,6 +433,12 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
     if (!identical(content_hash(dst, pay$mode[i]), pay$hash[i])) { ok <- FALSE; break }
   }
   if (!ok) { unlink(bdir, recursive = TRUE); halt("payload copy/verify failed; bundle removed") }
+  if (!is.null(sif) &&
+      (!file.copy(sif, file.path(bdir, SIF_NAME)) ||
+       !identical(content_hash(file.path(bdir, SIF_NAME), "binary"), sif_hash))) {
+    unlink(bdir, recursive = TRUE)
+    halt("could not copy a verified ", sif, " into the bundle; bundle removed")
+  }
 
   write_lf(place_txt, file.path(bdir, "PLACEMENT.tsv"))
   write_lf(c("path\told_hash\tmode",
@@ -452,7 +474,10 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK) {
             # Audit aid, NOT a check: move.sh cannot verify itself from a value it
             # carries in its own bundle. It answers "which placer ran" afterwards,
             # from archive/transfer_log/<bundle_id>/.
-            paste0("move_sh_hash\t", move_sh_hash))
+            paste0("move_sh_hash\t", move_sh_hash),
+            # move.sh refuses a transfer.sif this row does not vouch for, and
+            # this row without the file.
+            if (!is.null(sif)) paste0("sif_hash\t", sif_hash))
   write_lf(meta, file.path(bdir, "BUNDLE_META.tsv"))
 
   # move.sh last, and verified: a bundle whose placer arrived corrupt is a bundle

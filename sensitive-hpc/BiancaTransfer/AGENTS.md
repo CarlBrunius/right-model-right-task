@@ -12,7 +12,7 @@ non-negotiable. Then:
 
 - **`doc/TASKS.md` — what to do next.** The queue, and the only queue. Every
   entry names the test that finishes it.
-- `doc/DECISIONS.md` — why the design is what it is (D1–D33).
+- `doc/DECISIONS.md` — why the design is what it is (D1–D34).
 - `doc/HANDOVER.md` (not in this copy) — why each task is what it is, what was
   tried, what it cost. Rationale and history; **not** the queue.
 
@@ -69,7 +69,7 @@ root-level file as its project-root marker. Treat "`sync.conf` lives at the
 project root" as a constraint, not a convention.
 
 **Run the whole suite.** `Rscript src/tests/run_tests.R` from the project root.
-It takes about three minutes and spawns real subprocesses. 1583 assertions; it
+It takes about three minutes and spawns real subprocesses. 1604 assertions; it
 should end `0 failed`. **Update that number when you add tests** — it is a
 tripwire for tests going missing, and a stale one catches nothing.
 

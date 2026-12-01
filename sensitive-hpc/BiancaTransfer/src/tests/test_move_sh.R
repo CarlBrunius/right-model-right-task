@@ -1664,6 +1664,97 @@ if (length(k16g) == 1L) {
          "...and not as ABORTED, which would describe a placement rather than a check")
 }
 
+## --- 32 - a container image rides in the bundle (--with-sif) ----------------
+# CR and NUL bytes, so a text-mode copy anywhere on the way would change its hash.
+SIFB <- as.raw(c(0x53, 0x49, 0x46, 0x0d, 0x0a, 0x00, 0x0d, 0xff, 0x0a))
+L32 <- copy_tree(L0, file.path(tempdir(), "mv_local_sif"))
+unlink(file.path(L32, "wharf"), recursive = TRUE)
+SIF32 <- file.path(tempdir(), "mv_image.sif")
+wr(SIF32, SIFB)
+p32 <- r_run(L32, "src/pack_transfer.R", "--pack", paste0("--with-sif=", SIF32))
+expect(p32$status == 0L, paste("--with-sif packs -", p32$out))
+expect(grepl("container image", p32$out, fixed = TRUE), "the packer reports the image it carries")
+B32 <- file.path(L32, "wharf/to_bianca", BID)
+expect(identical(rd(file.path(B32, "transfer.sif")), SIFB),
+       "the image travels as transfer.sif, byte for byte, in the same bundle")
+expect(paste0("sif_hash\t", U$content_hash(SIF32, "binary")) %in%
+         readLines(file.path(B32, "BUNDLE_META.tsv"), warn = FALSE),
+       "BUNDLE_META records the image's hash")
+
+x32 <- r_run(L32, "src/pack_transfer.R", "--with-sif=no_such.sif")
+expect(x32$status != 0L && grepl("--with-sif: not a file", x32$out, fixed = TRUE),
+       paste("a missing image is refused by name -", x32$out))
+
+sif_scen <- function(nm) {
+  root <- copy_tree(B0, file.path(tempdir(), paste0("mv_", nm)))
+  dir.create(file.path(root, "wharf/to_bianca"), recursive = TRUE, showWarnings = FALSE)
+  copy_tree(B32, file.path(root, "wharf/to_bianca", BID))
+  root
+}
+
+need_of <- function(out) as.numeric(sub(".*space: need ([0-9]+) bytes.*", "\\1",
+                                        grep("space: need", strsplit(out, "\n", fixed = TRUE)[[1]], value = TRUE)))
+
+R32 <- sif_scen("sif_ok")
+d32 <- run_move(R32, BID)
+expect(d32$status == 0L, paste("the dry run accepts a bundle with a verified image -", d32$out))
+expect(grepl("container    : transfer.sif, hash checked", d32$out, fixed = TRUE),
+       "the dry run reports the image as checked")
+n32 <- run_move(scen("sif_none"), BID)
+expect(n32$status == 0L && identical(need_of(d32$out) - need_of(n32$out), length(SIFB) + 0),
+       paste("the space check counts the image's bytes -", need_of(d32$out), need_of(n32$out)))
+SIF_AT <- file.path(R32, "archive/transfer_log/transfer.sif")
+wr(SIF_AT, "an older image")
+a32 <- run_move(R32, BID, "--apply")
+expect(a32$status == 0L, paste("the placement succeeds with an image aboard -", a32$out))
+expect(identical(rd(SIF_AT), SIFB),
+       "the image is installed at log_dir/transfer.sif, replacing the older one, byte for byte")
+expect(file.exists(file.path(R32, "archive/transfer_log", BID, "journal.tsv")) &&
+         !file.exists(file.path(R32, "archive/transfer_log", BID, "transfer.sif")),
+       "...and is not kept a second time beside the bundle's journal")
+expect(!dir.exists(file.path(R32, "wharf/to_bianca", BID)), "the bundle is retired from the wharf")
+expect(epoch_of(R32) == 2L, "the baseline advanced")
+m32 <- readLines(file.path(R32, "doc/FILE_MANIFEST.tsv"), warn = FALSE)
+expect(any(grepl("analysis/a.R", m32, fixed = TRUE)) && !any(grepl("transfer.sif", m32, fixed = TRUE)),
+       "the image never enters the baseline")
+
+# A kill after the baseline install, before retire_bundle, converges on re-run
+# with the image installed (the scenario-19 window, with an image aboard).
+R32k <- sif_scen("sif_kill")
+mv32k <- file.path(R32k, "wharf/to_bianca", BID, "move.sh")
+s32k <- strsplit(rawToChar(rd(mv32k)), "\n", fixed = TRUE)[[1]]
+k32 <- grep('^journal "BASELINE_INSTALLED"', s32k)
+expect(length(k32) == 1L, "fixture: found the BASELINE_INSTALLED journal line to cut after")
+wr(mv32k, lf(append(s32k, "kill -9 $$", after = k32[1])))
+i32k <- run_move(R32k, BID, "--apply", "--accept-new-placer")
+expect(killed_by(i32k$status, 9L) && epoch_of(R32k) == 2L,
+       paste("fixture: the run died of the kill, after the baseline install -", i32k$status))
+file.copy(file.path(PROJ, "src", "move.sh"), mv32k, overwrite = TRUE)
+r32k <- run_move(R32k, BID, "--apply")
+expect(r32k$status == 0L && identical(rd(file.path(R32k, "archive/transfer_log/transfer.sif")), SIFB),
+       paste("the re-run converges and installs the image -", r32k$out))
+
+R32t <- sif_scen("sif_tampered")
+st <- file.path(R32t, "wharf/to_bianca", BID, "transfer.sif")
+wr(st, c(SIFB, as.raw(0x00)))
+t32 <- run_move(R32t, BID, "--apply")
+expect(t32$status == 1L && grepl("transfer.sif does not match BUNDLE_META", t32$out, fixed = TRUE),
+       paste("an image that does not match its hash halts the placement -", t32$out))
+expect(identical(rd(file.path(R32t, "analysis/a.R")), charToRaw("old body")) && epoch_of(R32t) == 1L,
+       "...before anything is placed")
+
+R32m <- sif_scen("sif_missing")
+unlink(file.path(R32m, "wharf/to_bianca", BID, "transfer.sif"))
+g32 <- run_move(R32m, BID)
+expect(g32$status == 1L && grepl("records a transfer.sif but the bundle has none", g32$out, fixed = TRUE),
+       paste("a META row without its image halts -", g32$out))
+
+R32s <- scen("sif_unvouched")
+wr(file.path(R32s, "wharf/to_bianca", BID, "transfer.sif"), SIFB)
+u32 <- run_move(R32s, BID)
+expect(u32$status == 1L && grepl("stray file(s) in the bundle", u32$out, fixed = TRUE),
+       paste("an image BUNDLE_META does not vouch for is a stray -", u32$out))
+
 # --- NOT COVERED, deliberately ------------------------------------------------
 # The A-recheck (re-stat + re-hash each destination immediately before acting on
 # it) has no test, and a mutation removing it passes the whole suite. Reaching it
