@@ -2017,8 +2017,8 @@ It stays ahead only on hosts where `write` is skipped.
 ## D34 · A container image may ride in an inbound bundle as `transfer.sif`
 
 **Proposed 2026-12-01, not yet agreed by the maintainer.**
-`pack_transfer.R --with-sif=PATH` copies an image into the bundle as
-`transfer.sif` and records `sif_hash` in `BUNDLE_META.tsv`. `move.sh` allows it
+`pack_transfer.R --with-sif` copies `transfer.sif`, from the project root, into
+the bundle and records `sif_hash` in `BUNDLE_META.tsv`. `move.sh` allows it
 beside the control files (`is_control`) only with that row: a row without the
 file halts, a file without the row is a stray. Phase A checks the hash, A5
 counts the size, and `retire_bundle` installs it as `log_dir/transfer.sif`,

@@ -166,7 +166,7 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
   community.wave.seqera.io/library/transfer:fdfa0209ceedb536 Rscript src/pack_transfer.R
 ```
 
-To send the image to Bianca, add `--with-sif=transfer.sif` to a `--pack` (D34).
+To send the image to Bianca, run `--pack --with-sif` with `transfer.sif` at the project root (D34).
 `move.sh` checks its hash and installs it as `archive/transfer_log/transfer.sif`,
 replacing the previous one. Use it there with `apptainer exec -B /proj`.
 
@@ -194,7 +194,7 @@ Bianca.
 |---|---|---|
 | `src/preflight.R` | both | can this host run the protocol? Checks R, bash, the sha256 tool, `sync.conf`, the wharf and the baseline; prints `N pass, N warn, N FAIL` |
 | `src/sync_check.R` | both | `verify`: does the tree match the baseline manifest? `write`: author or advance the baseline (Bianca only) |
-| `src/pack_transfer.R` | workstation | the inbound leg: classify what changed against the baseline, `--pack` a bundle into `wharf/to_bianca/` (`--with-sif=` adds a container image) |
+| `src/pack_transfer.R` | workstation | the inbound leg: classify what changed against the baseline, `--pack` a bundle into `wharf/to_bianca/` (`--with-sif` adds the container image) |
 | `src/move.sh` | Bianca | place an inbound bundle into the tree: hash-checked, journaled, never clobbers a file that drifted (`--apply`) |
 | `src/postrun.R` | Bianca | the outbound gate: screen `results/` (identifier shapes, small counts, file types, contents), `--pack` the review bundle |
 | `src/stage_review.R` | workstation | check a review bundle and, with `--apply`, archive and place it |

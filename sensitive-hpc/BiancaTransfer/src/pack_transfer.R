@@ -9,13 +9,13 @@
 # USAGE (from the PROJECT ROOT):
 #   Rscript src/pack_transfer.R              # DRY RUN: classify and report, write nothing
 #   Rscript src/pack_transfer.R --pack       # write the bundle
-#   Rscript src/pack_transfer.R --pack --with-sif=transfer.sif
+#   Rscript src/pack_transfer.R --pack --with-sif
 #                                            # ...and carry a container image in it
 #
-# --with-sif=PATH copies a container image into the bundle as transfer.sif and
-# records its hash in BUNDLE_META.tsv; move.sh checks it and installs it as
-# log_dir/transfer.sif. It needs a change set: with nothing to push, there is no
-# bundle to carry it.
+# --with-sif copies the container image transfer.sif, from the project root,
+# into the bundle and records its hash in BUNDLE_META.tsv; move.sh checks it and
+# installs it as log_dir/transfer.sif. It needs a change set: with nothing to
+# push, there is no bundle to carry it.
 #
 # WHAT TRAVELS, AND WHAT DOES NOT
 # Local authors analysis/ src/ doc/ (spec sec 2). results/ is BIANCA-OWNED and is
@@ -72,12 +72,10 @@ if (length(.miss))
        paste(.SC_CFG$push_dirs, collapse = " "), " -- from ", .SC_CFG$.source)
 
 args    <- commandArgs(trailingOnly = TRUE)
-sif_arg <- grep("^--with-sif=", args, value = TRUE)
-bad     <- setdiff(args, c("--pack", sif_arg))
+bad     <- setdiff(args, c("--pack", "--with-sif"))
 if (length(bad)) stop("unknown argument(s): ", paste(bad, collapse = " "))
-if (length(sif_arg) > 1L) stop("--with-sif given more than once")
 PACK    <- "--pack" %in% args
-SIF     <- if (length(sif_arg)) sub("^--with-sif=", "", sif_arg) else NULL
+WITH_SIF <- "--with-sif" %in% args
 
 # Local authors these. results/ is deliberately absent -- see the header.
 PUSH_DIRS <- .SC_CFG$push_dirs
@@ -213,8 +211,9 @@ classify_push <- function(manifest = MANIFEST) {
 
 # --- pack ---------------------------------------------------------------------
 
-pack_transfer <- function(manifest = MANIFEST, pack = PACK, sif = SIF) {
-  if (!is.null(sif) && (!file.exists(sif) || dir.exists(sif))) halt("--with-sif: not a file: ", sif)
+pack_transfer <- function(manifest = MANIFEST, pack = PACK, sif = if (WITH_SIF) SIF_NAME) {
+  if (!is.null(sif) && (!file.exists(sif) || dir.exists(sif)))
+    halt("--with-sif: no ", sif, " at the project root")
   cl   <- classify_push(manifest)
   base <- cl$base
   pay  <- cl$payload
@@ -398,7 +397,7 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK, sif = SIF) {
 
   cat("\nbundle_id ", bundle_id, "   -> ", bdir, "\n", sep = "")
   if (!is.null(sif))
-    cat("container image ", sif, " (", file.info(sif)$size, " bytes) -> ", SIF_NAME, "\n", sep = "")
+    cat("container image ", sif, " (", file.info(sif)$size, " bytes)\n", sep = "")
 
   if (!pack) {
     cat("\nDRY RUN -- nothing written. Re-run with --pack.\n")
