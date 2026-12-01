@@ -90,3 +90,8 @@ test mode refuses the real programs. The full suite takes a long time; run the f
   rule, so you do not need the review records.
 - Paths such as `C:\Users\carbr446\...` in `distributor/` docs refer to the original machine.
 - Commit messages: one line saying what changed and why, then details if needed.
+- Line endings are LF. Git for Windows checks files out with CRLF (`core.autocrlf=true`), and prek's
+  `mixed-line-ending` hook and prettier then rewrite every file to LF: about a hundred "modified" files with no change
+  in content. Keep LF in a Windows clone: clone with `git clone -c core.autocrlf=input <url>`, or in an existing clean
+  clone run `git config core.autocrlf input`, then `git checkout-index --force --all`, then `git add -u` (it only
+  refreshes Git's index and stages nothing).
