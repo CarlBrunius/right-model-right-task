@@ -7,14 +7,15 @@ Unclear cases: ask Carl, use the stricter class while waiting, and log the decis
 
 ## Classes
 
-| class | what the task carries | example | route |
-|---|---|---|---|
-| **(a)** | nothing sensitive | fix a bug in MUVAR package code; add a test to StatTools; a file-format migration | Claude, or the Qwen pipeline (Qwen implements, Claude reviews) when that saves quota |
-| **(b)** | sensitive content that can be removed locally without destroying the task | a crash in a script over unpublished results, reproduced on synthetic data with coded feature names | blind locally, Carl checks the blinded prompt, then Claude |
-| **(c)** | unpublished results without personal data, where blinding would destroy the task | interpreting an unpublished result table; drafting a discussion of unpublished findings | Qwen (OpenLLM) only. No capable reviewer exists there: Carl reviews, or the code part is split off as (b) |
-| **(d)** | personal data, pseudonymised included | sample-level phenotype or omics files; participant-level tables | no LLM route. Personal data are not analysed on this computer. If it happens anyway it is an exception, decided by Carl and logged, never a standing route. Accepted standing exception: a governed project's local mirror (protected on the Claude side by the egress guard) |
+| class   | what the task carries                                                            | example                                                                                             | route                                                                                                                                                                                                                                                                         |
+| ------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **(a)** | nothing sensitive                                                                | fix a bug in MUVAR package code; add a test to StatTools; a file-format migration                   | Claude, or the Qwen pipeline (Qwen implements, Claude reviews) when that saves quota                                                                                                                                                                                          |
+| **(b)** | sensitive content that can be removed locally without destroying the task        | a crash in a script over unpublished results, reproduced on synthetic data with coded feature names | blind locally, Carl checks the blinded prompt, then Claude                                                                                                                                                                                                                    |
+| **(c)** | unpublished results without personal data, where blinding would destroy the task | interpreting an unpublished result table; drafting a discussion of unpublished findings             | Qwen (OpenLLM) only. No capable reviewer exists there: Carl reviews, or the code part is split off as (b)                                                                                                                                                                     |
+| **(d)** | personal data, pseudonymised included                                            | sample-level phenotype or omics files; participant-level tables                                     | no LLM route. Personal data are not analysed on this computer. If it happens anyway it is an exception, decided by Carl and logged, never a standing route. Accepted standing exception: a governed project's local mirror (protected on the Claude side by the egress guard) |
 
 ## Decision order
+
 1. Does the task need personal data? Yes -> (d).
    If personal data only appear incidentally (an ID in an error message) and the task does not need them,
    remove them locally -> (b).
@@ -26,6 +27,7 @@ Claude sees unpublished results only when blinded (Carl, 2026-10-23). OpenLLM ne
 2026-10-22).
 
 ## Blinding rules
+
 - **Who blinds (corrected by Carl 2026-10-23):** unpublished results without personal data may go unblinded to
   OpenLLM, so Qwen may do the blinding. Never Claude: asking Claude to blind something has already sent it.
   Personal data have no LLM route at all, so they are never blinded by a model.
@@ -43,6 +45,7 @@ Claude sees unpublished results only when blinded (Carl, 2026-10-23). OpenLLM ne
   goes to Qwen or stays with Carl.
 
 ## Where this is enforced (and where it is not)
+
 - Claude side: `~/.claude/hooks/llm-egress-guard.js` blocks reads of disclosive files in governed projects. It
   blocks; it does not route.
 - Qwen side (since 2026-10-24): `guard\oc_data_guard.js`, loaded from the global opencode config, so in every
@@ -58,5 +61,6 @@ Claude sees unpublished results only when blinded (Carl, 2026-10-23). OpenLLM ne
 - This table itself is not enforced. A scripted pipeline must refuse to send a (c) or (d) workspace to Claude.
 
 ## Not yet measured
+
 Qwen-only quality on interpretation and writing tasks (class c). The bench measured coding only: Qwen alone
 was 98-99 on well-specified tasks and 21/65 on a multi-defect bug hunt.

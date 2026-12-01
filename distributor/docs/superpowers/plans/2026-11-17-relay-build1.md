@@ -48,7 +48,7 @@ Below, `ROOT` = `C:\Users\carbr446\Dev\llm-relay`, `WORK` = `%LOCALAPPDATA%\llm-
   Opus and flagged as a lower bound**; any other model is reported unweighted and never dropped; cache reads are also
   reported separately.
 - Models: Qwen `scilifelab/Qwen/Qwen3.8-27B`; reviewer `claude -p --model opus --effort high`; takeover `claude -p
-  --model <sonnet|opus> --effort high`; stop session `claude --model opus` (interactive).
+--model <sonnet|opus> --effort high`; stop session `claude --model opus` (interactive).
 - Only class `a` passes the gate. `frontend: opencode` is refused at `start`.
 - Ping text is status only (`run <id>: needs you (<kind>)`), never content.
 - **A file name Qwen's shell chose never goes into a Claude prompt or a packet file.** Such names appear only in
@@ -78,26 +78,26 @@ Below, `ROOT` = `C:\Users\carbr446\Dev\llm-relay`, `WORK` = `%LOCALAPPDATA%\llm-
 **State fields** (`run.R` `STATE_FIELDS`). Removed, together with every use of them: `plan_stage`, `plan_version`,
 `plan_revisions`, `bonus`, `qwen_plan_session`, `approved_plan_review`, `fix_round`, `has_code`. Added:
 
-| field | type | meaning | fingerprint group |
-|---|---|---|---|
-| `language` | `"r"` or `"python"` | from the brief at `start` | run_state |
-| `plan_files` | integer | the plan version the run follows (`plan\PLAN-v<plan_files>.md`); was in ROUND_WRITTEN_FIELDS, moves to RUN_CONTROL_FIELDS | run_control |
-| `plan_sha` | sha256 hex | of that plan version; checked at every read of the plan | run_control |
-| `deviations` | character | the `[deviation]` items of approved reviews; the packet's `DEVIATIONS.md` is written from this field only | run_control |
-| `tasks`, `checkpoints` | integer vectors | the plan's task numbers; the task numbers after which a review runs (always holds the last) | run_state |
-| `task_i` | integer | index into `tasks` of the task the next `task` step runs | run_state |
-| `seg_first`, `seg_last` | integer | indices into `tasks` of the current segment | run_state |
-| `seg_base` | commit sha | the review repo's commit the last approving review saw (base at the start) | run_control |
-| `seg_fixes` | integer | Qwen fix rounds done in this segment (0 or 1) | run_state |
-| `seg_takeover` | logical | the segment's work is a takeover's | run_state |
-| `seg_review` | path or NULL | this segment's last review file (NULL at a segment start) | run_control |
-| `takeover_model` | NULL, `"sonnet"` or `"opus"` | the pending or last takeover's model | run_state |
-| `takeover_from` | commit sha or NULL | the review commit a takeover step first started from; kept across a usage-limit repeat (Task 15) | run_control |
-| `early_ends`, `takeovers` | integer | counted over the whole run | run_state |
-| `rest_to_claude` | logical | the rest of the plan goes to Claude | run_state |
-| `denied_files` | character (in `STATE_CHARACTER_FIELDS`) | paths in the segment's diff whose read the egress guard denied a review | run_state |
-| `stop_sessions` | list of `list(session, n, kind)` | stop-tab Claude sessions started for this run | run_control |
-| `waiting_quota_since` | ISO time or NULL | set while a Claude call waits for a usage limit to reset (never inside a round bracket) | run_state |
+| field                     | type                                    | meaning                                                                                                                   | fingerprint group |
+| ------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------- |
+| `language`                | `"r"` or `"python"`                     | from the brief at `start`                                                                                                 | run_state         |
+| `plan_files`              | integer                                 | the plan version the run follows (`plan\PLAN-v<plan_files>.md`); was in ROUND_WRITTEN_FIELDS, moves to RUN_CONTROL_FIELDS | run_control       |
+| `plan_sha`                | sha256 hex                              | of that plan version; checked at every read of the plan                                                                   | run_control       |
+| `deviations`              | character                               | the `[deviation]` items of approved reviews; the packet's `DEVIATIONS.md` is written from this field only                 | run_control       |
+| `tasks`, `checkpoints`    | integer vectors                         | the plan's task numbers; the task numbers after which a review runs (always holds the last)                               | run_state         |
+| `task_i`                  | integer                                 | index into `tasks` of the task the next `task` step runs                                                                  | run_state         |
+| `seg_first`, `seg_last`   | integer                                 | indices into `tasks` of the current segment                                                                               | run_state         |
+| `seg_base`                | commit sha                              | the review repo's commit the last approving review saw (base at the start)                                                | run_control       |
+| `seg_fixes`               | integer                                 | Qwen fix rounds done in this segment (0 or 1)                                                                             | run_state         |
+| `seg_takeover`            | logical                                 | the segment's work is a takeover's                                                                                        | run_state         |
+| `seg_review`              | path or NULL                            | this segment's last review file (NULL at a segment start)                                                                 | run_control       |
+| `takeover_model`          | NULL, `"sonnet"` or `"opus"`            | the pending or last takeover's model                                                                                      | run_state         |
+| `takeover_from`           | commit sha or NULL                      | the review commit a takeover step first started from; kept across a usage-limit repeat (Task 15)                          | run_control       |
+| `early_ends`, `takeovers` | integer                                 | counted over the whole run                                                                                                | run_state         |
+| `rest_to_claude`          | logical                                 | the rest of the plan goes to Claude                                                                                       | run_state         |
+| `denied_files`            | character (in `STATE_CHARACTER_FIELDS`) | paths in the segment's diff whose read the egress guard denied a review                                                   | run_state         |
+| `stop_sessions`           | list of `list(session, n, kind)`        | stop-tab Claude sessions started for this run                                                                             | run_control       |
+| `waiting_quota_since`     | ISO time or NULL                        | set while a Claude call waits for a usage limit to reset (never inside a round bracket)                                   | run_state         |
 
 `run_control_fp()` also hashes `plan\` and `spec\` (whole trees). The brief (already hashed) gains `origin_session`
 and `origin_dir`.
@@ -134,7 +134,7 @@ These are inputs the spec implies that are most likely to bite. Each has a test 
    in `relay status`; each run retries after the reset; no harness stop. Tests `usage limit pings once across runs`
    and `usage limit in a takeover repeats the step` (Task 15).
 5. **pytest summaries in other shapes**: `1 failed, 12 passed, 3 warnings in 2.1s`; `12 passed, 2 skipped,
-   1 xfailed in 0.3s`; `no tests ran in 0.1s`; `3 errors in 0.4s`; `40 passed in 75.32s (0:01:15)`. Expected:
+1 xfailed in 0.3s`; `no tests ran in 0.1s`; `3 errors in 0.4s`; `40 passed in 75.32s (0:01:15)`. Expected:
    passed and failed (with errors counted as failed) are read in any order; "no tests ran" means ran with 0 passed.
    Test `parse_counts_pytest reads every summary shape` (Task 20).
 
@@ -146,7 +146,7 @@ rounds. Build 1 changes, by this plan's count, about 2,000-3,000 lines of R and 
 tests.
 
 - **SDD at Stage 2's rate:** about 0.7-1.1 billion quota tokens.
-- **Native in a Sonnet session, with light reviews except where a task is marked *full*, and one final Opus/Fable
+- **Native in a Sonnet session, with light reviews except where a task is marked _full_, and one final Opus/Fable
   review:** about 0.2-0.4 billion. This is a guess, since Stage 2 has no native arm to scale from.
 - **Not in these figures:** step 0, Phase A, the facts, the live runs and this plan's reviews.
 - **Payback** = build cost / (SDD cost − relay cost per run). Step 0 measures the denominator:
@@ -154,7 +154,7 @@ tests.
   - **1 billion build:** 100, 330 and 1,000 runs at the same savings.
   - **If the relay saves nothing per run** (the trial's relay/estimate ratios ran up to 2.94), there is no payback.
   - Step 0 also gives Carl's run rate, which turns these counts into weeks.
-- **One lever that does not reopen the design:** delegate this plan's *light* tasks to the Stage 2 relay. Two
+- **One lever that does not reopen the design:** delegate this plan's _light_ tasks to the Stage 2 relay. Two
   conditions:
   - Those runs must work on a separate checkout. Editing `relay\` in the live repo changes the `relay_code`
     fingerprint and stops every active run, and Task 4 and Task 7 change `claude_skills` the same way.
@@ -182,12 +182,14 @@ trusts; **light** = one review round that fixes only Critical and Important find
 ### Task 1: Count Fable as Opus and report every other model (light)
 
 **Files:**
+
 - Modify: `relay/R/profile.R:29-57` (`model_family()`, `claude_quota()`, `claude_other_tokens()`) and
   `run_summary()` (`profile.R:526`)
 - Modify: `analysis/token_split.R:66` (beside `other_model_tokens`, add `fable_tokens`)
 - Test: `relay/tests/testthat/test-profile.R`
 
 **Interfaces:**
+
 - Produces: `model_family(model)` returns `"opus"`, `"sonnet"`, `"fable"` or `"other"`;
   `claude_quota(rows)` = Sonnet + `OPUS_WEIGHT` × (Opus + Fable); `claude_fable_tokens(rows)` = the unweighted Fable
   total; `claude_other_models(rows)` = a named numeric vector of unweighted totals per model name in the `other`
@@ -212,20 +214,23 @@ test_that("claude_other_models names every unweighted model", {
 })
 ```
 
-  Also extend the existing `run_summary` test so that it asserts `fable_tokens` and `other_models` in
-  `summary.tsv`.
+Also extend the existing `run_summary` test so that it asserts `fable_tokens` and `other_models` in
+`summary.tsv`.
+
 - [ ] **Step 2: Run** `filter = 'profile'`. Expected: FAIL (`claude_fable_tokens` not found; family `"other"`).
 - [ ] **Step 3: Implement.** `model_family()` tests for `fable` first.
 - [ ] **Step 4: Run** `filter = 'profile'`, then the full suite. Expected: PASS; the full suite exits 0.
 - [ ] **Step 5: Commit** (only when Carl asks): `relay/R/profile.R`, `analysis/token_split.R`,
-  `relay/tests/testthat/test-profile.R`.
+      `relay/tests/testthat/test-profile.R`.
 
 ### Task 2: Step 0 counter and projection (light)
 
 **Files:**
+
 - Create: `analysis/step0_helpers.R`, `analysis/step0_count.R`, `analysis/tests/test-step0.R`
 
 **Interfaces:**
+
 - Consumes: Task 1's `claude_quota()`, `claude_fable_tokens()`, `claude_other_models()`; `profile.R`'s transcript
   reading, which dedupes by message id (`scan_session()` and its `copied` handling of fork lines).
 - Produces:
@@ -260,7 +265,7 @@ test_that("claude_other_models names every unweighted model", {
     closes it. Its session id is `--stop-session`.
 
 - [ ] **Step 1: Write failing tests** in `analysis/tests/test-step0.R` (it sources `relay/R/profile.R` and
-  `analysis/step0_helpers.R`). Use fixture transcripts written in the test:
+      `analysis/step0_helpers.R`). Use fixture transcripts written in the test:
 
 ```r
 expect_equal(nrow(session_usage(f, from_time = t0)), 2L)            # duplicate id once, early line dropped
@@ -274,26 +279,29 @@ expect_equal(carl_questions(sdd_file), 2L)                          # one plain 
 
 - [ ] **Step 2: Run** `Rscript -e "testthat::test_file('analysis/tests/test-step0.R')"`. Expected: FAIL.
 - [ ] **Step 3: Implement** the helpers and the script. The SDD arm is the fork's transcript minus
-  `fork_exclusions()`, plus every subagent transcript under it. The relay arm is the planning session from the send
-  turn, plus the `runs.tsv` rows with `counted = yes`, plus the stop and hand-work sessions named on the command line.
+      `fork_exclusions()`, plus every subagent transcript under it. The relay arm is the planning session from the send
+      turn, plus the `runs.tsv` rows with `counted = yes`, plus the stop and hand-work sessions named on the command line.
 - [ ] **Step 4: Run** the test file. Expected: PASS. Run `Rscript analysis/step0_count.R --help`. Expected: usage
-  text, exit 0.
+      text, exit 0.
 - [ ] **Step 5: Commit** (when asked): the three files.
 
 ### Task 3: Cache-read weight check (light)
 
 **Files:**
+
 - Modify: `quota_check/run_quota_check.sh`, `quota_check/launch_quota_check.ps1`, `quota_check/PLAN.md` (new section
   "Cache-read weight, 2026-11-17")
 
 **Method (fixed here, as spec section 3 asks):** two Sonnet blocks, back to back, while Carl uses no Claude, each
 running until the 5-hour meter is 6 points above the block's start (cap 200 runs):
+
 - **R block** (mostly cache reads): the existing review workload (`Read`/`Glob`/`Grep`, multi-turn).
 - **W block** (almost no cache reads): one-turn calls whose prompt starts with a unique ~30k-token prefix each time
   (a fresh random line plus fixed filler), so each call writes the cache and never reads it.
 
 Each block records its four token classes. With `d` the meter change, `C` the cache-read tokens, and `F` the other
 three classes combined:
+
 - **Equal weights within `F`:** `d = a·F + b·C` per block. Solve the 2×2 system and report the cache-read weight
   `b/a`, with the range that whole-percent rounding allows (as in the RESULT section).
 - **API-price ratios within `F`:** input 1, cache write 1.25, output 5 (relative to input), so
@@ -304,20 +312,22 @@ assumption; report both. It runs on the night of step 0, with the same stop rule
 points).
 
 - [ ] **Step 1:** Add a `--cache` mode to `run_quota_check.sh` that runs the R block, then the W block, and prints
-  both weights with their ranges and the token classes per block.
+      both weights with their ranges and the token classes per block.
 - [ ] **Step 2: Verify with a stand-in `claude`** (as on 2026-10-29): a fake that moves a fake meter by
-  `F/1e6 + 0.25·C/1e6`. Expected: under equal weights, a printed weight in a range that contains 0.25. Also run
-  `bash -n` on the script.
+      `F/1e6 + 0.25·C/1e6`. Expected: under equal weights, a printed weight in a range that contains 0.25. Also run
+      `bash -n` on the script.
 - [ ] **Step 3:** Add the method and the stand-in result to `PLAN.md`. Not run for real here: Carl starts it with
-  `launch_quota_check.ps1 -Mode cache` on the step 0 night.
+      `launch_quota_check.ps1 -Mode cache` on the step 0 night.
 - [ ] **Step 4: Commit** (when asked): the three files.
 
 ### Task 4: The checkpoint rule in `sdd-local` (light)
 
 **Files:**
+
 - Modify: `SKILLS\sdd-local\SKILL.md`, section 1 (a new subsection "Checkpoints in a plan for the relay")
 
 **Text to add (exact rules; wording free):**
+
 - When a plan may be sent to the relay, the planner writes `**Checkpoint:** <reason>` inside a `### Task N:`
   section, to mark a review after task N.
 - Place one after a task that sets something later tasks depend on (an interface, a data format, a shared helper),
@@ -331,7 +341,7 @@ points).
 
 - [ ] **Step 1:** Add the subsection. Check that the frontmatter is unchanged.
 - [ ] **Step 2: Verify** that `~/.claude/skills/sdd-local` is the junction to `SKILLS\sdd-local`:
-  `(Get-Item $env:USERPROFILE\.claude\skills\sdd-local).Target` names the repo folder.
+      `(Get-Item $env:USERPROFILE\.claude\skills\sdd-local).Target` names the repo folder.
 - [ ] **Step 3: Commit in `SKILLS`** (when asked): `sdd-local/SKILL.md`.
 
 ---
@@ -343,23 +353,23 @@ Record each result in `build1/FACTS.md` (new) as: fact, method, observation, and
 ### Task 5: Facts Claude can check alone (controller, not a subagent)
 
 - [ ] **Fact 3, `claude -p` part** (concurrent calls): start two `claude -p --model haiku` one-turn calls at the
-  same moment, 5 times, with `outside_stop_tier()` taken against a scratch run before and after. Record whether
-  `~/.claude.json` still parses and which labels moved. **Consequence:** Task 15 (no lock) and Task 16 (filters for
-  the relay's own calls).
+      same moment, 5 times, with `outside_stop_tier()` taken against a scratch run before and after. Record whether
+      `~/.claude.json` still parses and which labels moved. **Consequence:** Task 15 (no lock) and Task 16 (filters for
+      the relay's own calls).
 - [ ] **Fact 4** (Qwen context across rounds): a scratch opencode session; `opencode run --session <id>` twice, the
-  second asking for a word only the first held. **Consequence:** Task 13 (one session per segment).
+      second asking for a word only the first held. **Consequence:** Task 13 (one session per segment).
 - [ ] **Fact 5** (a transcript by session id): `claude -p --session-id <uuid> --model haiku "say ok"`, then find
-  `~/.claude/projects/*/<uuid>.jsonl` and read its usage. **Consequence:** Task 19.
+      `~/.claude/projects/*/<uuid>.jsonl` and read its usage. **Consequence:** Task 19.
 - [ ] **Fact 6** (usage-limit ending): search the CLI's error strings and the docs (a `claude-code-guide` agent,
-  Sonnet · medium) and earlier relay logs (`WORK\*\logs\*.jsonl`, Grep for `limit`) for the stream shape of a
-  usage-limit ending and any reset time in it. **Consequence:** Task 15's detector. If nothing is found, Task 15
-  uses the documented message text and treats an unrecognised ending as a failure, as today.
+      Sonnet · medium) and earlier relay logs (`WORK\*\logs\*.jsonl`, Grep for `limit`) for the stream shape of a
+      usage-limit ending and any reset time in it. **Consequence:** Task 15's detector. If nothing is found, Task 15
+      uses the documented message text and treats an unrecognised ending as a failure, as today.
 - [ ] **Fact 7** (uv): in a scratch uv project, set `UV_PROJECT_ENVIRONMENT`, `UV_CACHE_DIR`, `UV_TOOL_DIR`,
-  `UV_TOOL_BIN_DIR` and `UV_PYTHON_INSTALL_DIR` to scratch folders, then run `uv sync`, `uv run pytest`,
-  `uv tool install ruff` and `uv python install 3.12`. List what was written outside the scratch folders. Then copy
-  the project without `.venv` to a second folder and check whether `uv run pytest` there imports the copy or the
-  original (editable install). Record where Carl's global Python and uv tool folders are. **Consequence:** Tasks 16
-  and 20.
+      `UV_TOOL_BIN_DIR` and `UV_PYTHON_INSTALL_DIR` to scratch folders, then run `uv sync`, `uv run pytest`,
+      `uv tool install ruff` and `uv python install 3.12`. List what was written outside the scratch folders. Then copy
+      the project without `.venv` to a second folder and check whether `uv run pytest` there imports the copy or the
+      original (editable install). Record where Carl's global Python and uv tool folders are. **Consequence:** Tasks 16
+      and 20.
 
 ### Task 6: Facts that need Carl (one sitting, about 20 minutes)
 
@@ -367,23 +377,23 @@ The controller writes the checklist `build1/FACTS-carl.md` and a prototype scrip
 them in his own terminal, and the results go into `build1/FACTS.md`.
 
 - [ ] **Fact 1:** open `claude --resume <a recent session id>`, scroll, and close without typing. Compare the
-  transcript's usage lines and the `/status` meter before and after.
+      transcript's usage lines and the `/status` meter before and after.
 - [ ] **Fact 2:** `proto_tab.R` starts, through `run_prog("wt", …, cleanup_tree = FALSE)` from a detached Rscript
-  (as `launch_detached()` starts the driver), the argv that Task 17 will use. The argv contains no `;` and runs a
-  prototype `.ps1` by `-File`. The `.ps1` prints `Get-ChildItem env:CLAUDE*, env:RELAY*`, waits for `c`, then starts
-  `claude --session-id <uuid> -n test --model haiku`. Check: the tab opens and stays open after the Rscript ends;
-  only `CLAUDE_CODE_GIT_BASH_PATH` remains of the CLAUDE variables, and no `RELAY_*` remains; the session appears in
-  worker-viz; a hook still runs (a Read works).
+      (as `launch_detached()` starts the driver), the argv that Task 17 will use. The argv contains no `;` and runs a
+      prototype `.ps1` by `-File`. The `.ps1` prints `Get-ChildItem env:CLAUDE*, env:RELAY*`, waits for `c`, then starts
+      `claude --session-id <uuid> -n test --model haiku`. Check: the tab opens and stays open after the Rscript ends;
+      only `CLAUDE_CODE_GIT_BASH_PATH` remains of the CLAUDE variables, and no `RELAY_*` remains; the session appears in
+      worker-viz; a hook still runs (a Read works).
 - [ ] **Fact 3, stop-session part:** take `outside_stop_tier()` against a scratch run before the session starts,
-  after Fact 8's approval click, and after two `claude -p` calls run while the session is open. Check that
-  `~/.claude.json` parses and which labels moved at each point.
+      after Fact 8's approval click, and after two `claude -p` calls run while the session is open. Check that
+      `~/.claude.json` parses and which labels moved at each point.
 - [ ] **Fact 8:** in that tab's folder, run `claude --permission-mode default --settings <file>`, where the file
-  holds ask rules for `Write` and `Edit` under `<scratch>\answers\` and for `Bash` commands containing
-  `relay.R continue`. Ask it to write `answers\a.md`. Expected: Carl is asked. Record the exact rule syntax that
-  worked.
+      holds ask rules for `Write` and `Edit` under `<scratch>\answers\` and for `Bash` commands containing
+      `relay.R continue`. Ask it to write `answers\a.md`. Expected: Carl is asked. Record the exact rule syntax that
+      worked.
 - [ ] **Fact 9:** Carl changes the model with `/model` and the effort with `/effort`, and toggles one setting in
-  `/config`. The controller compares the `~/.claude/settings.json` hash after each. Record which actions write it.
-  **Consequence:** the list goes into `README.md` (Task 18) as "avoid while runs are active".
+      `/config`. The controller compares the `~/.claude/settings.json` hash after each. Record which actions write it.
+      **Consequence:** the list goes into `README.md` (Task 18) as "avoid while runs are active".
 
 ---
 
@@ -392,6 +402,7 @@ them in his own terminal, and the results go into `build1/FACTS.md`.
 ### Task 7: Brief fields (light)
 
 **Files:**
+
 - Modify: `relay/R/brief.R` (`BRIEF_REQUIRED_KEYS`, `read_brief()`'s stray-line pattern, `validate_brief()`)
 - Modify: `entry/relay-start/SKILL.md`
 - Modify: `relay/tests/testthat/helper-brief.R`, `helper-workspace.R` (`toy_run()`), `helper-drive.R`
@@ -399,9 +410,10 @@ them in his own terminal, and the results go into `build1/FACTS.md`.
 - Test: `relay/tests/testthat/test-brief-run.R`
 
 **Interfaces:**
+
 - Produces:
   - `BRIEF_REQUIRED_KEYS <- c("id", "repo", "base", "class", "spec", "test_command", "lane", "language",
-    "frontend")` and `BRIEF_OPTIONAL_KEYS <- c("origin_session", "origin_dir", "min_passed")`. The stray-line pattern
+"frontend")` and `BRIEF_OPTIONAL_KEYS <- c("origin_session", "origin_dir", "min_passed")`. The stray-line pattern
     covers both lists.
   - `validate_brief()` rules:
     - `language` is `r` or `python`.
@@ -415,11 +427,11 @@ them in his own terminal, and the results go into `build1/FACTS.md`.
     - `plan_stage` is an unknown key.
 
 - [ ] **Step 1: Failing tests:** one `test_that` per rule above, each asserting the exact problem line. Also: a
-  brief without the optional keys is valid; `plan_stage: no` is reported as not a brief field; `min_passed: 3` after
-  the header's blank line is reported as a stray line.
+      brief without the optional keys is valid; `plan_stage: no` is reported as not a brief field; `min_passed: 3` after
+      the header's blank line is reported as a stray line.
 - [ ] **Step 2: Run** `filter = 'brief-run'`. Expected: FAIL.
 - [ ] **Step 3: Implement.** The unknown-key message lists the required and optional keys. Update the helpers and the
-  fixture to the new fields, so the other test files still build their briefs.
+      fixture to the new fields, so the other test files still build their briefs.
 - [ ] **Step 4: Update `relay-start`:**
   - Remove the interview path where Qwen planned (steps 3-4) and `plan_stage`.
   - The brief gets `language`, `frontend: claude`, `origin_session: $CLAUDE_CODE_SESSION_ID` and `origin_dir:` the
@@ -437,19 +449,16 @@ them in his own terminal, and the results go into `build1/FACTS.md`.
 ### Task 8: Plan parser (light)
 
 **Files:**
+
 - Create: `relay/R/plan.R`
 - Test: `relay/tests/testthat/test-plan.R`
 
 **Interfaces:**
+
 - Produces:
   - `parse_plan(lines)` returns `list(tasks = data.frame(n, title, from, to, checkpoint, reason), preamble_to,
-    problems = character())`.
-    - `from` and `to` are the line numbers of each task section: from its heading to the line before the next
-      `### Task` heading, or to the end.
-    - `preamble_to` is the line before the first task heading (0 when none).
-    - Lines inside fenced code blocks (```` ``` ```` or `~~~`, up to 3 leading spaces) are ignored.
-    - A plan with no `### Task N:` heading is one task: `n = 1`, the whole text, `checkpoint = TRUE`.
-    - The last task always has `checkpoint = TRUE`.
+problems = character())`. - `from` and `to` are the line numbers of each task section: from its heading to the line before the next
+    `### Task` heading, or to the end. - `preamble_to` is the line before the first task heading (0 when none). - Lines inside fenced code blocks (` ``` ` or `~~~`, up to 3 leading spaces) are ignored. - A plan with no `### Task N:` heading is one task: `n = 1`, the whole text, `checkpoint = TRUE`. - The last task always has `checkpoint = TRUE`.
   - `PLAN_TASK_LINE <- "^###[ \t]+Task[ \t]+([0-9]+):"` and
     `PLAN_CHECKPOINT_LINE <- "^\\s*\\*\\*Checkpoint:\\*\\*\\s*(.*)$"`.
   - `plan_task_text(lines, parsed, ns)` returns the preamble (lines `1..preamble_to`) followed by the text of tasks
@@ -465,7 +474,7 @@ them in his own terminal, and the results go into `build1/FACTS.md`.
 
 - [ ] **Step 1: Failing tests:**
 
-```r
+````r
 test_that("parse_plan reads tasks and checkpoints", {
   pl <- c("# P", "### Task 1: a", "**Checkpoint:** sets the format", "### Task 2: b", "### Task 3: c")
   p <- parse_plan(pl); t <- p$tasks
@@ -492,7 +501,7 @@ test_that("plan_named_files reads only paths from the Files block", {
   expect_equal(plan_named_files(c("- Create: `R/a.R`", "- Modify: `R/b.R:10-20` (`run_checks()`, `parse_x`)",
                                   "```", "- Create: `x/y.R`", "```")), c("R/a.R", "R/b.R"))
 })
-```
+````
 
 - [ ] **Step 2: Run** `filter = 'plan'`. Expected: FAIL.
 - [ ] **Step 3: Implement `plan.R`.** Pure functions with no I/O.
@@ -502,6 +511,7 @@ test_that("plan_named_files reads only paths from the Files block", {
 ### Task 9: `start` parses the plan; the plan copy is protected (full)
 
 **Files:**
+
 - Modify: `relay/R/run.R` (`STATE_FIELDS`, `STATE_CHARACTER_FIELDS`, `new_run()`, `newest_spec()` callers),
   `relay/R/commands.R` (`cmd_start()`, `cut_round_changes()`), `relay/R/workspace.R` (`refresh_relay_files()`,
   `RELAY_FILES`), `relay/R/driver.R` (`restore_run_state()`), `relay/prompts/preamble.md`, `relay/R/checks.R`
@@ -512,6 +522,7 @@ test_that("plan_named_files reads only paths from the Files block", {
 - Test: `relay/tests/testthat/test-brief-run.R`, `test-commands.R` (start only), `test-checks.R`
 
 **Interfaces:**
+
 - Consumes: Task 8's `parse_plan()` and `plan_named_files()`; `base_push_dirs(repo, base)` (`driver.R:631`).
 - Produces:
   - `new_run()`:
@@ -531,7 +542,7 @@ test_that("plan_named_files reads only paths from the Files block", {
   - `run_control_fp()` adds `plan\` and `spec\` (`tree_fp()`). `plan_files` moves from `ROUND_WRITTEN_FIELDS` to
     `RUN_CONTROL_FIELDS`, which also gains `plan_sha`, `deviations`, `seg_base`, `seg_review` and `stop_sessions`.
   - **Restoring them:** `PUT_BACK_CONTROL_FIELDS <- c("plan_files", "plan_sha", "deviations", "seg_base",
-    "seg_review", "takeover_from")`. The relay writes these only between rounds, so on a `run_control` detection in the round bracket,
+"seg_review", "takeover_from")`. The relay writes these only between rounds, so on a `run_control` detection in the round bracket,
     `restore_run_state()` (`driver.R:299`) also restores them from the step's `pre` state, as it does for run_state
     fields. A file added under `plan\` that has no matching field is left in place but never read, because
     `run_plan()` reads only version `plan_files`. In the cut-round check (`commands.R` `cut_round_changes()`), where
@@ -542,13 +553,10 @@ test_that("plan_named_files reads only paths from the Files block", {
     `refresh_relay_files()`, `write_packet()`, `briefing.R:149` (`next_spec_version()` becomes the next plan
     version), `briefing.R:166`, `briefing.R:221-222` and `briefing.R:628-629`. `RELAY_FILES` (`workspace.R:43`) loses
     `SPEC.md` and gains `APPROVED.diff`. `relay/prompts/preamble.md` stops naming `.relay/SPEC.md`.
-  - `cmd_start()`:
-    - prints the brief's or the plan's problem lines (relay-made text: line numbers, never plan text) before "no run
-      was made";
-    - on success prints `plan: N tasks, checkpoints after tasks i, j`;
-    - when push_dirs at base are set and `plan_named_files()` names paths outside them, prints `warning: the plan
-      names K file(s) outside the shared folders (<push_dirs>); a run that must change them cannot finish`. The names
-      go to `logs\plan_outside.txt`.
+  - `cmd_start()`: - prints the brief's or the plan's problem lines (relay-made text: line numbers, never plan text) before "no run
+    was made"; - on success prints `plan: N tasks, checkpoints after tasks i, j`; - when push_dirs at base are set and `plan_named_files()` names paths outside them, prints `warning: the plan
+names K file(s) outside the shared folders (<push_dirs>); a run that must change them cannot finish`. The names
+    go to `logs\plan_outside.txt`.
 
 - [ ] **Step 1: Failing tests:**
   - `new_run` state for a 4-task plan with a checkpoint after Task 2: `seg_last == 2`, `checkpoints == c(2, 4)`.
@@ -562,16 +570,17 @@ test_that("plan_named_files reads only paths from the Files block", {
     a matching `plan_sha` → an `outside` stop, and the state holds `plan_files = 1` and the old sha again.
   - **`plan\ is in run_control`**: a file added under `plan\` changes `run_control_fp()`.
 - [ ] **Step 2: Run** `filter = 'brief-run'`, `filter = 'commands'` and `filter = 'checks'`. Expected: the new tests
-  FAIL.
+      FAIL.
 - [ ] **Step 3: Implement.** Within the red window, run-driving tests in `test-commands.R` may fail; list them in
-  the report.
+      the report.
 - [ ] **Step 4: Run** `filter = 'brief-run'`, `filter = 'checks'` and `filter = 'plan'`. Expected: PASS. In
-  `filter = 'commands'`, the start tests pass.
+      `filter = 'commands'`, the start tests pass.
 - [ ] **Step 5: Commit** (when asked).
 
 ### Task 10: Review format: graded tags, takeover line, deviation record (full)
 
 **Files:**
+
 - Modify: `relay/R/review.R` (`REVIEW_VERDICTS`, `REVIEW_FINDING_LINE`, `parse_review()`, `approved_minor_points()`;
   delete `finding_severity()`, `finding_first_line()`, `REVIEW_SEVERITY*`, `REVIEW_NOT_ONLY_MINOR`, the plan-review
   parts of `write_packet()`, `plan_review_points()` and `plan_review_points_note()`)
@@ -582,13 +591,14 @@ test_that("plan_named_files reads only paths from the Files block", {
   and `TAKEOVER: none`)
 
 **Interfaces:**
+
 - Produces: `REVIEW_VERDICTS <- c("approved", "needs_fixes", "needs_carl")` and `REVIEW_EVENTS <-
-  c(REVIEW_VERDICTS, "takeover")`. `REVIEW_EVENTS` is used wherever code asks "did a review finish" (today
+c(REVIEW_VERDICTS, "takeover")`. `REVIEW_EVENTS` is used wherever code asks "did a review finish" (today
   `%in% REVIEW_VERDICTS`, e.g. clearing `pending_answer`).
 - Produces: `parse_review(text)` returns `list(verdict, takeover, tags, minor, deviations, briefing, cause, valid)`:
   - `REVIEW_FINDING_LINE` reads `[defect:<grade>]`, `[carl]` and `[deviation]` as list items (markup as today).
     `[defect]` without a grade, or with an unknown grade, counts as `important`. `tags` = the counts `c(critical,
-    important, minor, carl, deviation)`.
+important, minor, carl, deviation)`.
   - `takeover` is the last `TAKEOVER:` line (`none|sonnet|opus`), read by the verdict line's markup rule.
   - `valid = FALSE` when the verdict or the takeover line is missing or unknown, or when the verdict is `approved`
     and the takeover is not `none`. `verdict` is then NA.
@@ -630,6 +640,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 ### Task 11: The segment state machine (full)
 
 **Files:**
+
 - Modify: `relay/R/driver.R:17-118` (constants, `next_step()`). Delete `driver_plan_revision_cap()`,
   `driver_hours_cap_s()`, `plan_check()`, `step_plan()`, `step_plan_review()`, `step_plan_revise()`,
   `DRIVER_ANSWER_REVISION_NOTE` and `DRIVER_MINOR_HEADING`, and the hours ceiling in `drive_loop()`.
@@ -638,6 +649,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 - Test: `relay/tests/testthat/test-next-step.R` (rewrite)
 
 **Interfaces:**
+
 - Produces: `next_step(st, ev, model = NULL, under = "round_done", deviations = character())`, pure. The `answer`
   argument goes: an answer review's verdict now flows like any review's.
   - `deviations`: the approving review's `[deviation]` items, appended to `st$deviations` on `approved`.
@@ -648,28 +660,28 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
   - Any other step/event pair is an error.
   - Transitions:
 
-| step | event | next state |
-|---|---|---|
-| gate_ws | pass | `task` |
-| gate_ws | refused | end `refused` |
-| task | round_done | `task_i < seg_last`: `task`, `task_i + 1`; else `review` |
-| task | early_end | `early_ends + 1`, `seg_last = task_i`; then early end 1: `review`; 2: takeover(`sonnet`); 3 or more: takeover(`sonnet`) and then `rest_to_claude = TRUE` |
-| review | approved | `seg_base = last_review_commit`; `deviations` += the review's; then if `seg_last` is the last index: `done`; else next segment (below) |
-| review | needs_fixes | `seg_takeover`: end `handed_over` (`takeover_failed`); `seg_fixes == 0`: `fix`, `seg_fixes = 1`; else takeover(`sonnet`) |
-| review | denied_minor | `seg_takeover`: end `handed_over` (`takeover_failed`); else `fix` (`seg_fixes` unchanged) |
-| review | takeover | `seg_takeover`: end `handed_over` (`takeover_failed`); else takeover(`model`) |
-| review | needs_carl | stop `carl` at `review` |
-| fix | round_done | `review` |
-| takeover | round_done | `review` |
-| takeover | takeover_failed | end `handed_over` (`takeover_failed`) |
-| done | pass | end `done` |
+| step     | event           | next state                                                                                                                                               |
+| -------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| gate_ws  | pass            | `task`                                                                                                                                                   |
+| gate_ws  | refused         | end `refused`                                                                                                                                            |
+| task     | round_done      | `task_i < seg_last`: `task`, `task_i + 1`; else `review`                                                                                                 |
+| task     | early_end       | `early_ends + 1`, `seg_last = task_i`; then early end 1: `review`; 2: takeover(`sonnet`); 3 or more: takeover(`sonnet`) and then `rest_to_claude = TRUE` |
+| review   | approved        | `seg_base = last_review_commit`; `deviations` += the review's; then if `seg_last` is the last index: `done`; else next segment (below)                   |
+| review   | needs_fixes     | `seg_takeover`: end `handed_over` (`takeover_failed`); `seg_fixes == 0`: `fix`, `seg_fixes = 1`; else takeover(`sonnet`)                                 |
+| review   | denied_minor    | `seg_takeover`: end `handed_over` (`takeover_failed`); else `fix` (`seg_fixes` unchanged)                                                                |
+| review   | takeover        | `seg_takeover`: end `handed_over` (`takeover_failed`); else takeover(`model`)                                                                            |
+| review   | needs_carl      | stop `carl` at `review`                                                                                                                                  |
+| fix      | round_done      | `review`                                                                                                                                                 |
+| takeover | round_done      | `review`                                                                                                                                                 |
+| takeover | takeover_failed | end `handed_over` (`takeover_failed`)                                                                                                                    |
+| done     | pass            | end `done`                                                                                                                                               |
 
-  - **Next segment:** `seg_first = seg_last + 1`; `seg_last` = the smallest index ≥ `seg_first` whose task number is
-    in `checkpoints`; `seg_fixes = 0`, `seg_takeover = FALSE`, `seg_review = NULL`, `qwen_session = NULL`,
-    `denied_files = character()`. Then, if `rest_to_claude`: takeover(`takeover_model`); else `task` with
-    `task_i = seg_first`.
-  - **takeover(m):** if not `rest_to_claude`, `takeovers + 1`, and when that makes 2, `rest_to_claude = TRUE`. Then
-    step `takeover`, `seg_takeover = TRUE`, `takeover_model = m`.
+- **Next segment:** `seg_first = seg_last + 1`; `seg_last` = the smallest index ≥ `seg_first` whose task number is
+  in `checkpoints`; `seg_fixes = 0`, `seg_takeover = FALSE`, `seg_review = NULL`, `qwen_session = NULL`,
+  `denied_files = character()`. Then, if `rest_to_claude`: takeover(`takeover_model`); else `task` with
+  `task_i = seg_first`.
+- **takeover(m):** if not `rest_to_claude`, `takeovers + 1`, and when that makes 2, `rest_to_claude = TRUE`. Then
+  step `takeover`, `seg_takeover = TRUE`, `takeover_model = m`.
 
 - [ ] **Step 1: Rewrite `test-next-step.R`:** one `test_that` per table row, with the exact fields asserted. Also:
   - an early end at the last task of a segment;
@@ -682,32 +694,34 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
   - an unknown event is an error.
 - [ ] **Step 2: Run** `filter = 'next-step'`. Expected: FAIL.
 - [ ] **Step 3: Implement `next_step()`.** Remove the plan-stage, ceiling and `has_code` code and fields everywhere.
-  Afterwards `grep -n "plan_stage\|plan_revis\|plan_version\|qwen_plan_session\|approved_plan_review\|fix_round\|bonus\|ceiling\|has_code"
-  relay/R` returns no code lines.
+      Afterwards `grep -n "plan_stage\|plan_revis\|plan_version\|qwen_plan_session\|approved_plan_review\|fix_round\|bonus\|ceiling\|has_code"
+relay/R` returns no code lines.
 - [ ] **Step 4: Run** `filter = 'next-step'`. Expected: PASS.
 - [ ] **Step 5: Commit** (when asked).
 
 ### Task 12: Checks: what is new in the segment, `min_passed`, edits outside push_dirs (full)
 
 **Files:**
+
 - Modify: `relay/R/checks.R` (`run_checks()`, `stray_files()`, `fails_for_qwen()`), `relay/R/review.R`
   (`packet_checks_lines()` cuts the new fail as it cuts the stray one)
 - Test: `relay/tests/testthat/test-checks.R`
 
 **Interfaces:**
+
 - Produces: `run_checks(run_id, label, qwen, diff_from = "HEAD", seg_from = NULL, min_passed = NULL)`:
   - `diff_from`: the review-repo commit the empty-diff fail is judged against (`git diff --cached --name-only
-    <diff_from>`). `NULL` means no empty-diff fail. `"HEAD"` (the commit before the round) is today's behaviour,
+<diff_from>`). `NULL` means no empty-diff fail. `"HEAD"` (the commit before the round) is today's behaviour,
     kept for fix and takeover rounds, so a takeover that changed only ignored files still fails.
   - `seg_from`: when set, stray files and edits outside push_dirs are judged only on paths new or changed since that
     commit, so a file an earlier review already saw does not fail every later task.
   - `min_passed`: when not `NULL` and the suite ran with `passed < min_passed`, the fail is `sprintf("the test suite
-    passed %d tests; the brief expects at least %d", passed, min_passed)`.
+passed %d tests; the brief expects at least %d", passed, min_passed)`.
   - **Outside push_dirs** (state `push_dirs` set): when `outside_push_dirs(st, paths)` (`review.R:219`) is non-empty
     for the changed or new paths in scope, the fail is `paste0(CHECKS_OUTSIDE_LEAD, <names>)`, with
     `CHECKS_OUTSIDE_LEAD <- "files changed outside the shared folders: "`. `fails_for_qwen(fails, stray_count,
-    outside_count, push_dirs)` replaces it with `sprintf("%d file(s) changed outside the shared folders (%s); undo
-    those changes (git status in the workspace lists them)", n, <push_dirs joined by ", ">)`. Names go only to
+outside_count, push_dirs)` replaces it with `sprintf("%d file(s) changed outside the shared folders (%s); undo
+those changes (git status in the workspace lists them)", n, <push_dirs joined by ", ">)`. Names go only to
     `logs\<label>.checks.txt` and `logs\outside_push_dirs.txt` (rulings I3 and T9.6: the review gets the count).
   - Returns `list(fails, counts, stray, stray_count, outside_count, report_ok)`.
   - The no-report and timeout fails stay. After the retry they remain a harness stop (Task 13), not an early end.
@@ -726,6 +740,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 ### Task 13: Driver executors: task rounds, segment review, fix (full)
 
 **Files:**
+
 - Modify: `relay/R/driver.R`:
   - `qwen_step()`; `step_implement()` becomes `step_task()`; `step_fix()`, `review_step()`, `step_review()`,
     `report_only_round()`, `round_problem()`, `run_step()`, `drive_loop()` (including its carl-snapshot steps,
@@ -746,6 +761,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 - Test: `relay/tests/testthat/test-drive.R` (rewrite the scenarios), `test-qwen.R`
 
 **Interfaces:**
+
 - Consumes: Task 11's `next_step()`, Task 12's `run_checks()`, Task 8's `plan_task_text()`, Task 9's `run_plan()`,
   Task 10's `parse_review()`.
 - Produces:
@@ -797,14 +813,15 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
     Task 14 adds the takeover executor that uses `model`.
 - [ ] **Step 2: Run** `filter = 'drive'`. Expected: FAIL.
 - [ ] **Step 3: Implement.** The round bracket (outside fingerprints, `guarded_round()`, `restore_run_state()`) is
-  unchanged around every Qwen round.
+      unchanged around every Qwen round.
 - [ ] **Step 4: Run** `filter = 'drive'`, `filter = 'qwen'` and `filter = 'review'`. Expected: PASS, except the
-  takeover scenarios (Task 14).
+      takeover scenarios (Task 14).
 - [ ] **Step 5: Commit** (when asked).
 
 ### Task 14: Takeover by model, rest to Claude, refused minor-only approval (full)
 
 **Files:**
+
 - Modify: `relay/R/driver.R` (`step_sonnet()` becomes `step_takeover()`; `step_review_after_sonnet()` goes;
   `CLONE_CHANGED_NOTE`)
 - Modify: `relay/R/claude.R`: role `"sonnet"` becomes `"takeover"` with a `model` argument; add
@@ -817,10 +834,11 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 - Test: `test-drive.R`, `test-claude.R`, `test-checks.R`, `test-profile.R`
 
 **Interfaces:**
+
 - Produces:
   - `claude_call(run_id, label, role, prompt, wd, resume = NULL, packet_sha = NULL, clone_head = NULL, model = NULL,
-    round_before = NULL)`. Role `takeover` requires `model %in% c("sonnet", "opus")`, and `--model <model>
-    --effort high` is passed. The `runs.tsv` role is `takeover`. `round_before` is used in Task 16.
+round_before = NULL)`. Role `takeover` requires `model %in% c("sonnet", "opus")`, and `--model <model>
+--effort high` is passed. The `runs.tsv` role is `takeover`. `round_before` is used in Task 16.
   - `step_takeover(run_id, st)`: as `step_sonnet()`, with label `takeover-<n>`, the model `st$takeover_model`, and
     packet kind `takeover`: the diff since `seg_base`, `PLAN-TASKS.md`, `DEVIATIONS.md`, `CHECKS.md`, and
     `seg_review` when the segment has one (a second early end or rest-to-Claude has none). Checks use
@@ -856,6 +874,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 ### Task 15: No Claude lock; waiting out usage limits (full)
 
 **Files:**
+
 - Modify: `relay/R/claude.R`:
   - delete `with_claude_lock()`, `claude_lock_dir()`, `write_lock_owner()`, `read_lock_owner()`,
     `lock_stale_token()`, `take_stale_lock()` and the lock constants;
@@ -867,6 +886,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 - Test: `test-claude.R` (remove the lock tests), `test-drive.R`, `helper-claude.R`
 
 **Interfaces:**
+
 - Consumes: Fact 6 (the usage-limit shape) and Fact 3 (concurrent calls are safe).
 - Produces:
   - `usage_limit_info(stream_file, err_file)` returns `NULL`, or `list(reset = <POSIXct or NA>)` when the call
@@ -910,24 +930,24 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 ### Task 16: Outside world: the daily items stop only during rounds, plugins narrowed, Python warnings (full)
 
 **Files:**
+
 - Modify: `relay/R/checks.R` (`chain_changes()`, `plugins_tree_keep()`, `outside_fingerprints()`),
   `relay/R/driver.R` (`chain_moved()`, `outside_after()`), `relay/R/claude.R` (`claude_call()`'s chain check),
   `relay/R/commands.R` (`driver_ended_changes()`, `commands.R:525`)
 - Test: `test-checks.R`, `test-drive.R`, `test-claude.R`
 
 **Interfaces:**
+
 - Produces:
   - `OUTSIDE_DAILY <- c("claude_md", "claude_skills", "claude_agents", "claude_commands")`: what Carl edits in daily
     work (decision 3).
   - `chain_changes(run_id, fresh_stop)` returns `list(stop = <changed labels not in OUTSIDE_DAILY>, warn = <changed
-    OUTSIDE_DAILY labels>)`. Every caller handles both parts:
-    - **between rounds** (`chain_moved()` before a Qwen round or a takeover; `claude_call()` for a review;
-      `driver_ended_changes()`): `stop` non-empty → stop, as today. `warn` non-empty → a warning line in
-      `outside_warnings` (shown to the next review and in briefings), the chain record re-based on the fresh values,
-      and the call or round goes ahead.
-    - **inside a takeover round** (`claude_call(role = "takeover", round_before = <the round's before-record>)`): any
-      stop-tier label, daily items included, that differs from `round_before` means no call is made and the step
-      returns `outside_before`, as today.
+OUTSIDE_DAILY labels>)`. Every caller handles both parts: - **between rounds** (`chain_moved()` before a Qwen round or a takeover; `claude_call()` for a review;
+    `driver_ended_changes()`): `stop` non-empty → stop, as today. `warn` non-empty → a warning line in
+    `outside_warnings` (shown to the next review and in briefings), the chain record re-based on the fresh values,
+    and the call or round goes ahead. - **inside a takeover round** (`claude_call(role = "takeover", round_before = <the round's before-record>)`): any
+    stop-tier label, daily items included, that differs from `round_before` means no call is made and the step
+    returns `outside_before`, as today.
   - The round bracket (`outside_after()`: before against after a Qwen or takeover round) stops on every stop-tier
     label, daily items included, as today.
   - **Plugins (decision 9):** today `claude_plugins` warns on any change outside Claude Code's bookkeeping. Narrow
@@ -986,15 +1006,17 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 > brief is written; the text below is the original design.
 
 **Files:**
+
 - Create: `relay/R/stoptab.R`, `relay/stoptab/stop_tab.ps1` (ASCII), `relay/prompts/stop_session.md`,
   `relay/tests/fakes/fake_wt.R`, `relay/tests/testthat/test-stoptab.R`
 - Modify: `relay/R/programs.R` (`relay_program("wt")`, found on PATH), `relay/R/briefing.R` (`ping(run_id, kind,
-  briefing = NULL)` calls `stop_batch()` and `open_stop_tab()`), `relay/R/commands.R` (`parse_command_args()`,
+briefing = NULL)` calls `stop_batch()` and `open_stop_tab()`), `relay/R/commands.R` (`parse_command_args()`,
   `cmd_continue()` for several ids and the dead-driver sweep, `cut_round_stop()`'s message), `relay/R/driver.R` (`conclude()` calls
   `prepare_stop_session()` before the briefing), `relay.R` (usage text), `relay/tests/testthat/setup.R` (a global
   fake for `wt`)
 
 **Interfaces:**
+
 - Consumes: Fact 2 (the tab, its environment, `cleanup_tree = FALSE`) and Fact 8 (the ask-rule syntax).
 - Produces:
   - `stop_folder(run_id, n)` creates `STATE\stop-sessions\<run id>-<n>\`. It errors if that folder or any parent up
@@ -1003,8 +1025,8 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
     run's `answers\` and for `relay.R continue`, `relay.R take` and `relay.R handover`. It returns the file's sha256.
   - `stop_tab_argv(run_id, kind, briefing, folder, session, settings, settings_sha, claude = TRUE)` returns the
     `wt.exe` argument vector: `-w 0 new-tab --title "relay <run id>" powershell.exe -NoProfile -ExecutionPolicy
-    Bypass -File <ROOT>\relay\stoptab\stop_tab.ps1 -RunId <id> -Briefing <path> -Folder <dir> -SessionId <uuid>
-    -Settings <file> -SettingsSha <sha> -PromptFile <ROOT>\relay\prompts\stop_session.md [-NoClaude]`. It errors when
+Bypass -File <ROOT>\relay\stoptab\stop_tab.ps1 -RunId <id> -Briefing <path> -Folder <dir> -SessionId <uuid>
+-Settings <file> -SettingsSha <sha> -PromptFile <ROOT>\relay\prompts\stop_session.md [-NoClaude]`. It errors when
     any argument contains `;`.
   - The tab's environment is Carl's own (`TEMP`, `TMP`, `R_LIBS` not the run's), with `CLAUDECODE`, `CLAUDE_PID`,
     every `CLAUDE_CODE_*` except `CLAUDE_CODE_GIT_BASH_PATH`, and every `RELAY_*` removed, so `relay stop` never
@@ -1017,18 +1039,13 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
   - `stop_batch(run_id, cause)`: `STATE\stop-batch.json` holds `{cause, first_at, run_ids}`. The same cause within
     60 s → the run joins and the function returns `"joined"` (no ping, no tab); otherwise a new batch and `"new"`.
     Only the kind `outside` batches.
-  - `stop_tab.ps1`:
-    - Prints the briefing's decision block (from the top to the first `## ` heading), the reopen line and, for done,
-      the `relay take` command.
-    - For an `outside` stop, it also lists the run ids in `stop-batch.json` when the cause matches, refreshed on each
-      Enter.
-    - It loops on `Read-Host` until the input is exactly `c` (a bare Enter does nothing). With `-NoClaude`, `c` is
-      not offered.
-    - On `c` it checks the folder again (no `CLAUDE.md` or `.claude` up to the root) and compares the settings
-      file's sha with `-SettingsSha`. On a mismatch it prints a fixed refusal and starts nothing.
-    - It removes the variables listed above and runs, in `-Folder`: `claude --session-id <uuid> -n <run id> --model
-      opus --permission-mode default --settings <file> "Follow <PromptFile> for run <run id>; the briefing is
-      <Briefing>."` (one line, both paths shape-checked).
+  - `stop_tab.ps1`: - Prints the briefing's decision block (from the top to the first `## ` heading), the reopen line and, for done,
+    the `relay take` command. - For an `outside` stop, it also lists the run ids in `stop-batch.json` when the cause matches, refreshed on each
+    Enter. - It loops on `Read-Host` until the input is exactly `c` (a bare Enter does nothing). With `-NoClaude`, `c` is
+    not offered. - On `c` it checks the folder again (no `CLAUDE.md` or `.claude` up to the root) and compares the settings
+    file's sha with `-SettingsSha`. On a mismatch it prints a fixed refusal and starts nothing. - It removes the variables listed above and runs, in `-Folder`: `claude --session-id <uuid> -n <run id> --model
+opus --permission-mode default --settings <file> "Follow <PromptFile> for run <run id>; the briefing is
+<Briefing>."` (one line, both paths shape-checked).
   - `stop_session.md` tells the session to:
     - read the briefing and the gated record files it names;
     - write Carl a recap: decision first, in plain language a reader who last saw the task days ago can follow, no
@@ -1039,18 +1056,18 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
   - `relay continue <id> [<id> ...]` handles each id in turn; `--note` is accepted only with one id.
   - **Smoother stops (Carl, 2026-11-26; added after approval).** Seen at the Task 8 pilot: after a crash the first
     `continue` took about 10 minutes, then printed only a briefing path, and the stop offered no Claude session.
-    - *Crash stops keep `-NoClaude` (Fable review 2026-11-26).* A proposed exception (offer Claude when an `outside`
+    - _Crash stops keep `-NoClaude` (Fable review 2026-11-26)._ A proposed exception (offer Claude when an `outside`
       stop names only `driver_ended`) was dropped: the cut round's before-record is `state$fingerprints` in
       `state.json`, which Qwen's shell can write, and only its labels are validated (`cut_round_compare()`), so Qwen
       can edit a Claude setting, write the matching md5 into the record and kill the driver to get exactly
       `driver_ended`. A crash stop is the weakest evidence, not the strongest.
-    - *The briefing opens by itself, on stops that offer Claude.* For those stops only (not `gate`, `refused`,
+    - _The briefing opens by itself, on stops that offer Claude._ For those stops only (not `gate`, `refused`,
       `outside`, nor a `harness` stop with outside-world names: opening runs the user's `.md` handler, which no
       fingerprint covers), `stop_tab.ps1` opens the briefing in Carl's default `.md` app (`Invoke-Item -LiteralPath`)
       before it prints the decision block. It first checks the exact name `shown_briefing()` accepts (commands.R:
       `briefings\NN-<kind>.md` of this run) and that neither the file nor `briefings\` is a reparse point. A failure
       prints one fixed line and the tab goes on. Under `-TestProbe` it writes `open <path>` to the probe instead.
-    - *One copy-paste line to reopen the stop tab.* `prepare_stop_session(run_id, kind)` (the folder, settings and
+    - _One copy-paste line to reopen the stop tab._ `prepare_stop_session(run_id, kind)` (the folder, settings and
       session UUID of `open_stop_tab()`, recorded in `stop_sessions`) runs in `conclude()` before the briefing is written, so the
       briefing can carry the line (Task 18); `open_stop_tab()` then uses that record. `stop_tab_line(argv)` renders
       `stop_tab_argv()` as one PowerShell line, `& wt.exe <ps_arg() of each element>`, with trailing backslashes
@@ -1063,22 +1080,22 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
       `cd <ROOT>; claude` line is not offered: it would skip the stop folder and its ask rules.
   - **What a stop session loads (Carl, 2026-11-26; from the same Fable review; added after approval).** Four gaps in
     every stop tab that offers Claude:
-    - *MCP servers.* The `claude` line in `stop_tab.ps1` (both branches) adds `--strict-mcp-config`, as relay calls
+    - _MCP servers._ The `claude` line in `stop_tab.ps1` (both branches) adds `--strict-mcp-config`, as relay calls
       do (`claude.R:524`): MCP servers in `~/.claude.json` are not fingerprinted, only its allow rules
       (`checks.R:590-592`).
-    - *Shell and R profiles.* `bashrc`, `bash_profile`, `r_profile`, `r_environ` and `ps_profile` are warn tier
+    - _Shell and R profiles._ `bashrc`, `bash_profile`, `r_profile`, `r_environ` and `ps_profile` are warn tier
       (`checks.R:632-636`), but a stop session's Bash and `Rscript relay.R` calls load them. `open_stop_tab()` passes
       `claude = FALSE` when the run's `outside_warnings` name any warn-tier label other than `src_status` and
       `oc_temp`, and the tab prints which. Limit: `outside_warnings` is in `state.json`, which Qwen's shell can
       write, so this catches accidents and careless changes, not a deliberate forgery (the same limit as the
       crash-stop bullet above).
-    - *Project files and memory.* `stop_folder()` also refuses `CLAUDE.local.md` and `.mcp.json` in the folder and
+    - _Project files and memory._ `stop_folder()` also refuses `CLAUDE.local.md` and `.mcp.json` in the folder and
       its parents (with `CLAUDE.md` and `.claude`; `~/.claude` stays exempt, NOTES.md 2026-11-25), and refuses a
       stop folder whose `~/.claude/projects/<its slug>\` already exists (a planted `memory\MEMORY.md` would load).
-    - *Environment.* Besides the variables listed above, the tab removes `NODE_OPTIONS`, `CLAUDE_CONFIG_DIR` and
+    - _Environment._ Besides the variables listed above, the tab removes `NODE_OPTIONS`, `CLAUDE_CONFIG_DIR` and
       `ANTHROPIC_BASE_URL` (all settable in HKCU, which no fingerprint covers) and prints one line naming any it
       removed.
-    - *Leftover processes after a dead driver.* `cmd_continue()` and `relay stop`, for a run still `running` whose
+    - _Leftover processes after a dead driver._ `cmd_continue()` and `relay stop`, for a run still `running` whose
       driver is dead, sweep the run's marked processes (`run_marked_processes()`, `commands.R:698`, as
       `kill_driver_tree()` does for a live driver) before the outside-world comparison, so a surviving Qwen child
       cannot change anything after the check. A machine restart leaves none; a killed driver can.
@@ -1104,7 +1121,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
     and a line that parses as PowerShell (`[ScriptBlock]::Create`); a briefing path with spaces stays one argument;
     a folder ending in `\` does not swallow the next argument.
   - `a reopened stop tab starts a fresh session`: without a transcript the probe shows `--session-id <recorded
-    id>`; with a planted `<recorded id>.jsonl` it shows `--session-id` with a new id, and never `--resume`.
+id>`; with a planted `<recorded id>.jsonl` it shows `--session-id` with a new id, and never `--resume`.
   - `the stop session gets --strict-mcp-config`: the probe's `claude` line holds it on both branches.
   - `a profile warning starts no Claude`: a `carl` stop with an `outside_warnings` line naming `bashrc` (and one
     naming `r_environ`) → `-NoClaude`; one naming only `src_status` or `oc_temp` → Claude offered.
@@ -1119,35 +1136,33 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** `filter = 'stoptab'`, `filter = 'commands'`, then the full suite. Expected: PASS, exit 0.
 - [ ] **Step 5: Live check with Carl:** stop a scratch run by hand. The tab opens and stays open; `c` starts Claude;
-  a write to `answers\` asks Carl; a settings file edited after the tab opened is refused. The briefing opens in
-  Carl's default `.md` app. Kill a scratch run's driver: the first `continue` prints the reopen line, the tab opens
-  without `c` and without opening the briefing, and pasting the line after closing the tab reopens it. Record the
-  result in `build1/FACTS.md`.
+      a write to `answers\` asks Carl; a settings file edited after the tab opened is refused. The briefing opens in
+      Carl's default `.md` app. Kill a scratch run's driver: the first `continue` prints the reopen line, the tab opens
+      without `c` and without opening the briefing, and pasting the line after closing the tab reopens it. Record the
+      result in `build1/FACTS.md`.
 - [ ] **Step 6: Commit** (when asked).
 
 ### Task 18: Briefings (light)
 
 **Files:**
+
 - Modify: `relay/R/briefing.R` (`briefing_body()`, `write_briefing()`, `continue_block()`, the carl briefing's plan
   version line), `README.md` (Fact 9's list under "While runs are active")
 - Test: `test-briefing.R`
 
 **Interfaces:**
+
 - Produces:
   - Every briefing's first line: `Reopen the planning session: cd <ps_arg(origin_dir)>; claude --resume
-    <origin_session>`, both read from the run's `brief.md` (covered by `brief_sha`). When there is no
+<origin_session>`, both read from the run's `brief.md` (covered by `brief_sha`). When there is no
     `origin_session`: `No planning session recorded.` Nothing is read from transcripts.
   - Every briefing's second line (Carl, 2026-11-26; added after approval): `Open the stop tab again: <line>`, the
     line `stop_tab_line()` (Task 17) builds from the stop session `prepare_stop_session()` recorded for this stop or
     done, one copy-paste. When no stop session could be prepared: `No stop tab prepared (see logs/driver.log).`
-  - Body order:
-    - the decision (what Carl must decide, or "nothing: the run is done");
-    - the facts the runner writes: what was asked, segments done n of m, each review's verdict, tests, takeovers,
-      early ends, unreviewed files outside push_dirs (a count);
-    - paths to gate-scanned record files only (packets, reviews, approved diffs), by today's `packet_gated_ok()` and
-      `named_review_file()` rules;
-    - the cost line `Claude quota so far: <x>M Sonnet-equivalent (<y>M without cache reads); SDD estimate for this
-      plan: <z>M (estimate)`, or `SDD estimate: no rate yet`.
+  - Body order: - the decision (what Carl must decide, or "nothing: the run is done"); - the facts the runner writes: what was asked, segments done n of m, each review's verdict, tests, takeovers,
+    early ends, unreviewed files outside push_dirs (a count); - paths to gate-scanned record files only (packets, reviews, approved diffs), by today's `packet_gated_ok()` and
+    `named_review_file()` rules; - the cost line `Claude quota so far: <x>M Sonnet-equivalent (<y>M without cache reads); SDD estimate for this
+plan: <z>M (estimate)`, or `SDD estimate: no rate yet`.
   - A done briefing after `rest_to_claude` says: "Claude finished the rest of the plan after a second takeover."
   - A carl briefing names the next plan version path (`plan\PLAN-v<plan_files + 1>.md`) for a changed plan.
 
@@ -1166,12 +1181,14 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 ### Task 19: Measurement, status and records (light)
 
 **Files:**
+
 - Create: `relay/R/record.R`, `relay/tests/testthat/test-record.R`
 - Modify: `relay/R/profile.R` (`run_summary()` adds the stop sessions; `discussion_sessions()` leaves the recorded
   stop sessions out), `relay/R/commands.R` (`status_line()`, `cmd_take()`, `cmd_handover()`), `relay/R/run.R`
   (`write_state()` writes the status file), `relay/R/driver.R` (`conclude()` writes the delegation row)
 
 **Interfaces:**
+
 - Consumes: Fact 5; `STATE\sdd-rate.tsv` from Task 2.
 - Produces:
   - `stop_session_rows(run_id, projects_dir)` returns one row per recorded stop session (role `stop_session`), with
@@ -1191,11 +1208,8 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
     single line; no rewrite, so two drivers ending together lose nothing). Readers keep the last row per run id. It is
     called from `conclude()` at every end (done, handed over, refused) and again at `take` and `handover`. Columns:
     `run_id finished status language tasks files changed_lines reviews takeovers early_ends stops rest_to_claude
-    relay_quota relay_quota_nocr sdd_estimate sdd_estimate_nocr difference estimate_basis hand_work`.
-    - `sdd_estimate` = `rate_per_line × changed_lines` from `sdd-rate.tsv`, or `NA` with `estimate_basis = "no rate
-      yet"`.
-    - `hand_work` is `NA`: Claude hand work after a handover is not measured.
-    - No task text and no path.
+relay_quota relay_quota_nocr sdd_estimate sdd_estimate_nocr difference estimate_basis hand_work`. - `sdd_estimate` = `rate_per_line × changed_lines` from `sdd-rate.tsv`, or `NA` with `estimate_basis = "no rate
+yet"`. - `hand_work` is `NA`: Claude hand work after a handover is not measured. - No task text and no path.
 
 - [ ] **Step 1: Failing tests:**
   - stop-session rows from a fixture transcript;
@@ -1213,6 +1227,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 ### Task 20: Python repositories (full)
 
 **Files:**
+
 - Modify: `relay/R/paths.R` (`venv`, `uv`), `relay/R/programs.R` (`child_env()`), `relay/R/checks.R`
   (`parse_counts_pytest()`, `test_counts()`, `STRAY_TEST_PATTERN`), `relay/R/claude.R` (`takeover_allowed()`),
   `relay/prompts/preamble.md` and `takeover.md` (Python lines), `relay/R/workspace.R` (check that the stray ignore
@@ -1220,6 +1235,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 - Test: `test-checks.R`, `test-programs.R`, `test-claude.R`, `test-drive.R` (one Python toy scenario)
 
 **Interfaces:**
+
 - Consumes: Fact 7 (variable names, the editable-install result and the global folders).
 - Produces:
   - `child_env(run_id, extra)`: for `language: python` it adds `UV_PROJECT_ENVIRONMENT = <run>\venv` (outside `ws\`
@@ -1233,6 +1249,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
     - no summary line gives NULL.
 
     `test_counts()` uses it when the state's language is `python`.
+
   - `STRAY_TEST_PATTERN` also matches `(^|/)tests?/(.*/)?(test_[^/]*\.py|conftest\.py|__init__\.py)$`.
   - `takeover_allowed(ws, language)`: R as today; for Python, `Bash(git:*)` and `Bash(uv:*)`, and no `Rscript`.
   - The preamble and `takeover.md` for Python say: install packages only with `uv add` or `uv sync` into the run's
@@ -1256,11 +1273,13 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 ### Task 21: A new plan version from Carl's answer (full)
 
 **Files:**
+
 - Modify: `relay/R/commands.R` (`resume_plan()`, `cmd_continue()`), `relay/R/review.R` (`answers_at_stop()` also
   records the next plan version's presence and sha at the stop)
 - Test: `test-commands.R`
 
 **Interfaces:**
+
 - Consumes: Task 8's `parse_plan()` and `plan_task_text()`; Task 9's `run_plan()`.
 - Produces: `plan_version_check(run_id, st)` returns `list(ok, msg, fields)`.
   - It looks only at `plan\PLAN-v<plan_files + 1>.md`, only at the `continue` of a `carl` stop, and only when that
@@ -1273,7 +1292,7 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
   - Otherwise it returns `plan_files + 1`, `plan_sha`, `tasks` and `checkpoints`. **`seg_first`, `seg_last` and
     `task_i` of the started segment never change**; new checkpoints take effect from the next segment.
   - `cmd_continue()` applies it before the answer handling and prints `plan v<k>: N tasks, checkpoints after
-    tasks …`.
+tasks …`.
 
 - [ ] **Step 1: Failing tests:**
   - a new version that adds Task 5 is accepted, and the checkpoints are printed;
@@ -1290,14 +1309,14 @@ expect_equal(parse_review(c("- [plan] x", "VERDICT: approved", "TAKEOVER: none")
 ### Task 22: Live toy runs (controller with Carl; real Qwen and Claude)
 
 - [ ] **Step 1:** Make an R toy repo (as `stage2/make_toy_repo.R` does) and a 3-task plan with one checkpoint. Send
-  it with `relay-start` from a Claude session, which closes afterwards. Expected:
+      it with `relay-start` from a Claude session, which closes afterwards. Expected:
   - `plan: 3 tasks, checkpoints after tasks 2, 3`;
   - two reviews, then `done`, with one ping;
   - the done tab shows the decision and `relay take`;
   - the cost line is filled in.
 - [ ] **Step 2:** The same with a uv Python toy repo (`pyproject.toml`, pytest, 2 tasks).
 - [ ] **Step 3:** Carl edits a skill while the R toy's Qwen round runs → an `outside` stop and a tab without Claude.
-  Again with the edit made between rounds → a warning only.
+      Again with the edit made between rounds → a warning only.
 - [ ] **Step 4:** Record cost, stops and anything odd in `build1/RESULTS.md`. Count both runs with Task 2's script.
 - [ ] **Step 5: Commit** (when asked): `build1/*.md`.
 

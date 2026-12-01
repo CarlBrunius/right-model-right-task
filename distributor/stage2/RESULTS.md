@@ -49,30 +49,30 @@ after fixes 7-8; no run has been made since, so the tuned relay is unmeasured.
 
 ## The runs
 
-| | MUVAR 219 | BiancaTransfer T-38 | BiancaTransfer batch (T-12, T-11, task 93) |
-|---|---|---|---|
-| Outcome | approved; kept | approved; kept | handed over at the fix step; finished by hand, kept |
-| Changed lines | 109 | 247 | 255 |
-| Plan reviews / plan revisions | 3 / 2 | 3 / 2 | 7 / 6 |
-| Fix rounds | 1 | 1 | 2, both with no change (3 attempts each) |
-| Active time | 3.2 h | 3.8 h | 5.8 h |
-| Wall time | 34.1 h (31 h waiting on Carl, overnight) | 3.8 h | 7.6 h |
-| Tests (relay's run) | 246 passed, 0 failed (base 242) | 853 / 0 (base 828) | 851 / 0 (base 828) |
-| Tests (full suite, by hand) | not re-run | 1178 / 0 (base 1153) | 1176 / 0; with T-38: 1201 / 0 |
-| Stops | 3 (2 carl, 1 outside) | 0 | 7 (2 carl, 3 ceiling, 2 harness) |
+|                               | MUVAR 219                                | BiancaTransfer T-38  | BiancaTransfer batch (T-12, T-11, task 93)          |
+| ----------------------------- | ---------------------------------------- | -------------------- | --------------------------------------------------- |
+| Outcome                       | approved; kept                           | approved; kept       | handed over at the fix step; finished by hand, kept |
+| Changed lines                 | 109                                      | 247                  | 255                                                 |
+| Plan reviews / plan revisions | 3 / 2                                    | 3 / 2                | 7 / 6                                               |
+| Fix rounds                    | 1                                        | 1                    | 2, both with no change (3 attempts each)            |
+| Active time                   | 3.2 h                                    | 3.8 h                | 5.8 h                                               |
+| Wall time                     | 34.1 h (31 h waiting on Carl, overnight) | 3.8 h                | 7.6 h                                               |
+| Tests (relay's run)           | 246 passed, 0 failed (base 242)          | 853 / 0 (base 828)   | 851 / 0 (base 828)                                  |
+| Tests (full suite, by hand)   | not re-run                               | 1178 / 0 (base 1153) | 1176 / 0; with T-38: 1201 / 0                       |
+| Stops                         | 3 (2 carl, 1 outside)                    | 0                    | 7 (2 carl, 3 ceiling, 2 harness)                    |
 
 ## Claude quota (Sonnet-equivalent tokens; one Opus token = 2.3)
 
-| | MUVAR 219 | T-38 | batch |
-|---|---|---|---|
-| Counted relay quota | 3.07M | 11.89M | 34.37M |
-| of which plan stage (Opus tokens) | 0.99M (74 %) | 4.58M (89 %) | 14.52M (97 %) |
-| of which code stage (Opus tokens) | 0.34M | 0.59M | 0.42M |
-| Plan stage: calls / turns / Opus tokens per call | 4 / 49 / 0.25M | 3 / 89 / 1.53M | 9 / 261 / 1.61M |
-| Code stage: calls / turns | 3 / 22 | 2 / 21 | 1 / 17 |
-| Cache reads, share of Opus tokens (plan stage) | 76 % (75 %) | 91 % (93 %) | 93 % (94 %) |
-| Claude-only estimate, point (range) | 5.88M (2.89-5.99M) | 11.36M (4.61-11.63M) | 11.68M (4.71-11.95M) |
-| Relay / estimate, point (at the range's low end) | 0.52 (1.06) | 1.05 (2.58) | 2.94 (7.30) |
+|                                                  | MUVAR 219          | T-38                 | batch                |
+| ------------------------------------------------ | ------------------ | -------------------- | -------------------- |
+| Counted relay quota                              | 3.07M              | 11.89M               | 34.37M               |
+| of which plan stage (Opus tokens)                | 0.99M (74 %)       | 4.58M (89 %)         | 14.52M (97 %)        |
+| of which code stage (Opus tokens)                | 0.34M              | 0.59M                | 0.42M                |
+| Plan stage: calls / turns / Opus tokens per call | 4 / 49 / 0.25M     | 3 / 89 / 1.53M       | 9 / 261 / 1.61M      |
+| Code stage: calls / turns                        | 3 / 22             | 2 / 21               | 1 / 17               |
+| Cache reads, share of Opus tokens (plan stage)   | 76 % (75 %)        | 91 % (93 %)          | 93 % (94 %)          |
+| Claude-only estimate, point (range)              | 5.88M (2.89-5.99M) | 11.36M (4.61-11.63M) | 11.68M (4.71-11.95M) |
+| Relay / estimate, point (at the range's low end) | 0.52 (1.06)        | 1.05 (2.58)          | 2.94 (7.30)          |
 
 - The estimate is the Stage 1 analogy (n = 3 tasks, Sonnet-xhigh implementation tokens per changed line, plus an
   imputed review), not a measurement. It counts implementer input only, while the relay's count includes output and
@@ -92,6 +92,7 @@ after fixes 7-8; no run has been made since, so the tuned relay is unmeasured.
 
 These counts describe a relay with a supervising Claude session that answered what it could. Without one (Carl's
 redesign has none) all 10 stops would have reached Carl.
+
 - **Stops: 10.** carl 4: MUVAR's sampler choice; MUVAR's plugin warning (routine, incident 3); the batch's T-11
   design choice with a tutorial question; the batch's tutorial wording. outside 1 (Claude Code's skill sync). ceiling 3
   (plan revisions). harness 2 (fix rounds that changed nothing). The supervising session handled 6 itself (the outside
@@ -175,6 +176,7 @@ redesign has none) all 10 stops would have reached Carl.
 ## Residual risks (accepted, recorded; not built)
 
 From the build's rulings (`rulings.md`, "Residual risks accepted"):
+
 - An answer review resumes the reviewer's transcript from `~/.claude/projects`, which is not fingerprinted; ordering,
   not a check, keeps it safe.
 - A process Qwen's shell leaves running past its round could edit run-folder files between rounds; `run_control` is
@@ -194,6 +196,7 @@ From the build's rulings (`rulings.md`, "Residual risks accepted"):
   no sweep after a driver that died on its own; carl stops written before fix 6 keep the old behaviour.
 
 From the dry run, the trial and the after-trial fixes:
+
 - Outside stops caused by Carl's own sessions are labelled "cause relay"; supervising-session work after outside stops
   is not counted.
 - An opencode session started inside worker-viz loses the personnummer check.
@@ -209,6 +212,7 @@ From the dry run, the trial and the after-trial fixes:
 
 From the closing review (accepted; the fix would need a record outside Qwen's write reach, or costs more than it
 saves):
+
 - A Qwen that kills its driver and also forges the run's status (stopped, stopped_by_carl or done) or its records.
   Read from the code, not run: a forged `done` with forged review records would let `take` succeed. A forged driver
   record could make `relay stop` end another of Carl's processes.

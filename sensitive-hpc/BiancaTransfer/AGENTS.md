@@ -69,7 +69,7 @@ root-level file as its project-root marker. Treat "`sync.conf` lives at the
 project root" as a constraint, not a convention.
 
 **Run the whole suite.** `Rscript src/tests/run_tests.R` from the project root.
-It takes about three minutes and spawns real subprocesses. 1607 assertions; it
+It takes about three minutes and spawns real subprocesses. 1614 assertions; it
 should end `0 failed`. **Update that number when you add tests** — it is a
 tripwire for tests going missing, and a stale one catches nothing.
 

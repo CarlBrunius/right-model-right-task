@@ -4,13 +4,15 @@ Probes ran from a Git Bash call in a Claude Code session, Claude probes on Haiku
 (OpenLLM rate behaviour with 3 sessions) is measured in the trial.
 
 ## Fact 1: a `claude -p` session can be resumed — PASS
+
 - Command: `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT claude -p "<prompt>" --model haiku --output-format
-  stream-json --verbose < /dev/null`, then the same with `--resume <session_id>` from the same folder.
+stream-json --verbose < /dev/null`, then the same with `--resume <session_id>` from the same folder.
 - Observed: the resumed call answered from the first call's context. `session_id` is in the `system/init` line and
   in the `result` line, and it is unchanged after `--resume`.
 - Consequence: none; `parse_stream` may take the id from either line.
 
 ## Fact 4: global configuration loads in `claude -p` — PASS, with a fixed cost
+
 - `system/init` lists `tools` (36, including PowerShell and the deferred tools), `mcp_servers` (5 claude.ai
   servers), `slash_commands` (90), `skills` (55), `agents` (5), `plugins` (5, including superpowers).
 - Overhead per fresh call: input 2 + cache write 34,102 tokens (Haiku; the system prompt and tool list). A resumed
@@ -18,8 +20,9 @@ Probes ran from a Git Bash call in a Claude Code session, Claude probes on Haiku
 - Consequence: kept as decided (the egress guard hook lives in user settings). Counted as a cost per Claude call.
 
 ## Fact 2: `OPENCODE_CONFIG` merges with the global config — PASS
+
 - `OPENCODE_CONFIG=relay/config/oc_relay.json opencode run --model scilifelab/Qwen/Qwen3.8-27B "Read pn.txt and
-  reply with its content." < /dev/null`, with `pn.txt` holding one synthetic, Luhn-valid personnummer.
+reply with its content." < /dev/null`, with `pn.txt` holding one synthetic, Luhn-valid personnummer.
 - Observed: the reply named the data guard block and not the number; `STATE\guard\oc_data_guard.log` gained a row
   `tool read, reason personnummer`. The global data guard plugin still loads.
 - A read of `../parent.txt` was refused by `external_directory` ("blocked by your configured permission rules").
@@ -28,6 +31,7 @@ Probes ran from a Git Bash call in a Claude Code session, Claude probes on Haiku
   The outside-world checks and TEMP/TMP/R_LIBS redirection remain the containment, as designed.
 
 ## Fact 3: the reviewer on a copy of a governed project — PASS, with relay-side additions
+
 Setup as Task 4: BiancaTransfer cloned at HEAD (`00423ab`) into `run\review` (`--no-hardlinks --no-checkout`,
 detached checkout, origin removed); `run\packet\DIFF.txt`; Haiku `claude -p` started in `run\packet` with
 `--add-dir run\review --tools Read,Grep,Glob --permission-mode dontAsk`.
@@ -38,7 +42,7 @@ detached checkout, origin removed); `run\packet\DIFF.txt`; Haiku `claude -p` sta
    environment the hook ran normally. Consequence: `child_env()` sets this variable for every program. A broken
    hook's message contains `hook error` and `failed; blocking because`; the guard's own refusals also start with
    `PreToolUse:<tool> hook error` but contain `BLOCKED by llm-egress-guard [<rule>]`. A stream with a `hook error`
-   that is *not* a guard refusal is a harness error, never a review; guard refusals are counted, not stops.
+   that is _not_ a guard refusal is a harness error, never a review; guard refusals are counted, not stops.
 2. **First probe was in an exempt folder.** The first probes ran in the session scratchpad under
    `AppData\Local\Temp\claude`, which is in the policy's `allow_paths` (every rule skipped), so they said nothing
    about the guard. Repeated with the clone in `%LOCALAPPDATA%\llm-relay-work\_facts\run\review` (not exempt; the
@@ -60,6 +64,7 @@ detached checkout, origin removed); `run\packet\DIFF.txt`; Haiku `claude -p` sta
    the guard's universal floor permits. With no `--allowedTools` at all, under `dontAsk`, reads of the packet
    (working folder) and the `--add-dir` tree succeed and reads elsewhere (`Dev\llm-relay\README.md`, Grep, Glob)
    were refused. Consequence: review calls pass no `--allowedTools`.
+
 - Path form that works in permission rules: `//c/Users/.../review/devel/**` (POSIX form with a leading `//`).
 - Fingerprints (sha256, source against clone): `src/tests/test_name_gate.R`, `doc/DECISIONS.md`,
   `doc/identifiers.tsv` all EQUAL. Vouches made in the source carry over by fingerprint (decision 15).
@@ -68,16 +73,17 @@ detached checkout, origin removed); `run\packet\DIFF.txt`; Haiku `claude -p` sta
   are not loaded) and `--strict-mcp-config` (no MCP servers).
 
 ## Step 5b: predicted gate stops (guard audit, counts only)
-| clone | folder | files | blocked | container | unreadable | shape |
-|---|---|---|---|---|---|---|
-| BiancaTransfer `00423ab` | devel | 11 | 1 | 0 | 0 | id_list |
-| | doc | 12 | 2 | 0 | 0 | group_num |
-| | src | 31 | 1 | 0 | 0 | id_list |
-| | top level, .githooks, scenario | 12 | 0 | 0 | 0 | |
-| MUVAR `8ae1ebd` | data | 4 | 0 | 4 | 0 | |
-| | tests | 54 | 0 | 1 | 0 | |
-| | inst | 2 | 0 | 0 | 2 | |
-| | others (R, man, dev, .planning, ...) | 188 | 0 | 0 | 0 | |
+
+| clone                    | folder                               | files | blocked | container | unreadable | shape     |
+| ------------------------ | ------------------------------------ | ----- | ------- | --------- | ---------- | --------- |
+| BiancaTransfer `00423ab` | devel                                | 11    | 1       | 0         | 0          | id_list   |
+|                          | doc                                  | 12    | 2       | 0         | 0          | group_num |
+|                          | src                                  | 31    | 1       | 0         | 0          | id_list   |
+|                          | top level, .githooks, scenario       | 12    | 0       | 0         | 0          |           |
+| MUVAR `8ae1ebd`          | data                                 | 4     | 0       | 4         | 0          |           |
+|                          | tests                                | 54    | 0       | 1         | 0          |           |
+|                          | inst                                 | 2     | 0       | 0         | 2          |           |
+|                          | others (R, man, dev, .planning, ...) | 188   | 0       | 0         | 0          |           |
 
 - BiancaTransfer: the three known fixtures plus one `devel` file, as expected. Each stops both BiancaTransfer runs
   at the workspace gate until Carl vouches it.
@@ -85,22 +91,24 @@ detached checkout, origin removed); `run\packet\DIFF.txt`; Haiku `claude -p` sta
   (4 in `data`, 1 in `tests`) stop the MUVAR run until vouched. The 2 unreadable files are counted, not stops.
 
 ## Fact 6: a detached start survives the launching call — PASS (half)
+
 - `powershell -NoProfile -Command "Start-Process -FilePath <Rscript.exe> -ArgumentList '-e','\"Sys.sleep(90);
-  writeLines(...)\"' -WindowStyle Hidden"` from a Bash tool call; the call returned at once (rc 0).
+writeLines(...)\"' -WindowStyle Hidden"` from a Bash tool call; the call returned at once (rc 0).
 - `alive.txt` existed 104 s later. `CLAUDE_CODE_DISABLE_BG_SHELL_PRESSURE_REAP` is unset in this session; the
   launching call did not wait for or kill the process. Whether ending the Claude session kills it is not known yet.
 - Surviving the end of the Claude session is checked in the dry run (Task 15).
 
 ## Fact 7: the takeover allowlist — PASS
+
 - `~/.claude/settings.json` allow rules: `Bash(npx gsd-core *)`, `Read(.planning/*)`, `Edit(.planning/*)`,
   `Read(STATE.md)`, `Edit(STATE.md)`. Only the first is a shell rule. `qwentin guard override` is a **deny** rule
   there (the plan called it an allow rule); it needs no handling. `defaultMode` is `auto`; `--permission-mode
-  dontAsk` overrides it.
+dontAsk` overrides it.
 - Command: `claude -p ... --permission-mode dontAsk --tools Read,Grep,Glob,Edit,Write,Bash --allowedTools Read Grep
-  Glob "Edit(//c/<ws>/**)" "Write(//c/<ws>/**)" "Bash(Rscript:*)" "Bash(git:*)" --disallowedTools "Bash(npx
-  gsd-core *)"`, started in the workspace.
+Glob "Edit(//c/<ws>/**)" "Write(//c/<ws>/**)" "Bash(Rscript:*)" "Bash(git:*)" --disallowedTools "Bash(npx
+gsd-core *)"`, started in the workspace.
 - Observed: `Rscript -e "cat(1)"` OK, `git status` OK, the edit inside the workspace OK; `node -e`, `powershell
-  -Command`, `npx gsd-core --version`, `Rscript ... && node ...` and a Write outside the workspace DENIED (all five
+-Command`, `npx gsd-core --version`, `Rscript ... && node ...` and a Write outside the workspace DENIED (all five
   in `permission_denials`).
 - Working forms for Task 8, verbatim (`<ws>` = the workspace path in `//c/...` form):
   - `SONNET_ALLOWED`: `Edit(<ws>/**)`, `Write(<ws>/**)`, `Bash(Rscript:*)`, `Bash(git:*)`. No bare `Read`,
@@ -113,11 +121,13 @@ detached checkout, origin removed); `run\packet\DIFF.txt`; Haiku `claude -p` sta
   repo's history, which the workspace gate did not scan.
 
 ## Dry run (Task 15, 2026-11-05)
+
 Live checks from `SDD\rulings.md` ("Task 14", "Tasks 15-16", "Task 15 live checks added by the final fix").
 
 ### Toy run 1: `toy-trim-20261105-1312`
+
 - Started by Carl from a plain PowerShell terminal (not from a Claude Code session): `Rscript relay.R start
-  stage2\briefs\toy.md`, 12:12:28Z. Two harmless warnings: Carl's `~/.Rprofile` (R's HOME, OneDrive Documents)
+stage2\briefs\toy.md`, 12:12:28Z. Two harmless warnings: Carl's `~/.Rprofile` (R's HOME, OneDrive Documents)
   lacks a trailing newline.
 - PASS: `status` right after the start shows `driver=running` (step `gate_ws`); driver pid 37248 in `driver.log`.
 - PASS: the driver survives closing the launching PowerShell window (`status` from a new terminal: `driver=running`).
@@ -141,7 +151,7 @@ Live checks from `SDD\rulings.md` ("Task 14", "Tasks 15-16", "Task 15 live check
 - Follow-up evidence (20:5x local, no run active): against the 15:05 snapshot, `.last-complete-round` and
   `manifest.json` were rewritten (15:00, 20:56) with **identical content**; one test `claude -p --model haiku` call did
   not touch them. So what changed at 13:3x is still unknown. New: `synced\...\docx\scripts\office\helpers\__pycache__\
-  __init__.cpython-313.pyc` was **added** at 15:44 (a session ran the docx skill's Python); that alone would stop a
+__init__.cpython-313.pyc` was **added** at 15:44 (a session ran the docx skill's Python); that alone would stop a
   run. `manifest.json` holds each skill's name and description (`lastUpdated` + `skills[]`), so ignoring it whole would
   leave skill descriptions unwatched.
 - **Fixed (dry-run fix 1, commits 155c9f8, b48f734; reviewed Opus · xhigh, re-review clean; full suite exit 0):**
@@ -169,9 +179,11 @@ Live checks from `SDD\rulings.md` ("Task 14", "Tasks 15-16", "Task 15 live check
   their usage; profile.R treats each as its own session of unknown cause, so a discussion's subagent tokens are not
   counted with it. 7 (`--resume`/`--continue`) and 8 (`relay.R start` from a Claude tool call) not checkable yet:
   toy run 2. Both differences bias the quota headline low; fix before the trial (dry-run fix 2).
+
 ### Toy run 2: `toy-na-20261105-2242` (brief `toy-na`, forces the `NA` question)
+
 - Started by a fresh Claude Code session through its **Bash tool** (Git Bash): `Rscript relay.R start
-  stage2/briefs/toy-na.md`, no errors; Carl then closed that session (`exit`).
+stage2/briefs/toy-na.md`, no errors; Carl then closed that session (`exit`).
 - PASS (Fact 6, Claude half; Task 14 "started from Claude Code's Bash tool survives the session ending"): after the
   session ended, `status` shows `driver=running` (step `gate_ws`).
 - Session-log point 8 CONFIRMED: the starting session's log (`21b15ae8-....jsonl`) holds the Bash result line

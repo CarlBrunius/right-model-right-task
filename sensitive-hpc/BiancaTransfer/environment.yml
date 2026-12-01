@@ -1,6 +1,13 @@
 # BiancaTransfer's runtime: base R, bash, sha256sum, cmp and find for move.sh,
 # git for pack_transfer.R. The code itself still keeps to Bianca's floor
 # (R 3.6.0, bash 4.2); see AGENTS.md.
+#
+# After changing a pin, rebuild and update conda.lock (from the build log) and
+# the three image references in README.md:
+#   wave --conda-file environment.yml --freeze                 # Docker
+#   wave --conda-file environment.yml --freeze --singularity   # .sif
+# Built from this file: community.wave.seqera.io/library/transfer:fdfa0209ceedb536
+# and oras://community.wave.seqera.io/library/transfer:02d5289009f0c05d.
 name: transfer
 channels:
   - conda-forge
