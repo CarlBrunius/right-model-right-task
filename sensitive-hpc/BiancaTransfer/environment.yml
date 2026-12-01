@@ -7,8 +7,6 @@
 #   wave --conda-file environment.yml --freeze -o json                 # Docker; gives its buildId
 #   wave --conda-file environment.yml --freeze --singularity           # .sif
 #   curl -s https://wave.seqera.io/v1alpha1/builds/<buildId>/condalock > conda.lock
-# Built from this file: community.wave.seqera.io/library/transfer:fdfa0209ceedb536
-# and oras://community.wave.seqera.io/library/transfer:02d5289009f0c05d.
 name: transfer
 channels:
   - conda-forge

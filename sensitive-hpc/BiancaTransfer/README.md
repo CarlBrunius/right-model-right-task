@@ -166,13 +166,11 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
   community.wave.seqera.io/library/transfer:fdfa0209ceedb536 Rscript src/pack_transfer.R
 ```
 
-To send the image to Bianca, pack it with a change set (D34):
-`Rscript src/pack_transfer.R --pack --with-sif=transfer.sif`. `move.sh` checks its
-hash and installs it as `archive/transfer_log/transfer.sif`, replacing the last one;
-run from there with `apptainer exec -B /proj archive/transfer_log/transfer.sif bash src/move.sh`.
+To send the image to Bianca, add `--with-sif=transfer.sif` to a `--pack` (D34).
+`move.sh` checks its hash and installs it as `archive/transfer_log/transfer.sif`,
+replacing the previous one. Use it there with `apptainer exec -B /proj`.
 
-Rebuild with [Wave](https://docs.seqera.io/wave): `wave --conda-file environment.yml --freeze`,
-plus `--singularity` for the `.sif`.
+To rebuild the images, see the header of `environment.yml`.
 
 ## Documentation
 

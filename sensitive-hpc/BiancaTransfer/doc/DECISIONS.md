@@ -2016,19 +2016,20 @@ It stays ahead only on hosts where `write` is skipped.
 
 ## D34 · A container image may ride in an inbound bundle as `transfer.sif`
 
-**Proposed 2026-12-01, not yet agreed by the maintainer.** `pack_transfer.R --with-sif=PATH` copies an image into
-the bundle as `transfer.sif` and records `sif_hash` in `BUNDLE_META.tsv`.
-`move.sh` allows it beside the control files (`is_control`): both halves or
-neither (a META row without the file halts; a file without the row is a stray),
-the hash is checked in phase A, its size counts toward A5, and `retire_bundle`
-installs it as `log_dir/transfer.sif`, replacing the last one, so images do not pile up and
-the path never changes. It never enters the tracked tree or the baseline.
+**Proposed 2026-12-01, not yet agreed by the maintainer.**
+`pack_transfer.R --with-sif=PATH` copies an image into the bundle as
+`transfer.sif` and records `sif_hash` in `BUNDLE_META.tsv`. `move.sh` allows it
+beside the control files (`is_control`) only with that row: a row without the
+file halts, a file without the row is a stray. Phase A checks the hash, A5
+counts the size, and `retire_bundle` installs it as `log_dir/transfer.sif`,
+replacing the previous one, so images do not pile up. It never enters the
+tracked tree or the baseline.
 
-**Why a control file and not a payload.** A payload is placed into a push dir
-and joins the manifest; an image is runtime, not project content, and at half a
-gigabyte it would make every `verify` hash it.
+**Why not a payload.** A payload lands in a push dir and joins the manifest.
+An image is runtime, not project content, and at half a gigabyte every
+`verify` would hash it.
 
-**What it costs.** The image rides only with a change set, since an empty
-change set packs no bundle. A receiver running a placer older than this entry
-halts on the image as a stray, which is loud and correct; place that bundle
-with the bundle's own `move.sh` and `--accept-new-placer`.
+**What it costs.** The image travels only with a change set: an empty change
+set packs no bundle. An installed placer older than this entry halts on the
+image as a stray; place that bundle with its own `move.sh` and
+`--accept-new-placer`.

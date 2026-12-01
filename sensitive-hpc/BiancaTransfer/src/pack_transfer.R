@@ -13,9 +13,9 @@
 #                                            # ...and carry a container image in it
 #
 # --with-sif=PATH copies a container image into the bundle as transfer.sif and
-# records its hash in BUNDLE_META.tsv. move.sh verifies it and installs it as
-# log_dir/transfer.sif, replacing the last one. It rides with a change set:
-# with nothing to push, there is no bundle to carry it.
+# records its hash in BUNDLE_META.tsv; move.sh checks it and installs it as
+# log_dir/transfer.sif. It needs a change set: with nothing to push, there is no
+# bundle to carry it.
 #
 # WHAT TRAVELS, AND WHAT DOES NOT
 # Local authors analysis/ src/ doc/ (spec sec 2). results/ is BIANCA-OWNED and is

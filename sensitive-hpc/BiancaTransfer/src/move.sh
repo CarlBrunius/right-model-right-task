@@ -730,9 +730,8 @@ tree_verify() {  # $1 = the epoch of the installed baseline
 # than the final step needs it.
 retire_bundle() {
   local f REMAIN tmp
-  # The container image is not archived per bundle: one copy at a fixed path,
-  # replaced by the next, so images do not pile up and the path never changes.
-  # Phase A checked its hash; the copy is checked against it like the archive below.
+  # One image at a fixed path, replaced by the next, not one per bundle. Phase A
+  # checked its hash; the copy is compared with it, as the archive below does.
   if [ -n "$M_SIF" ] && [ -f "$INBOUND/$SIF" ]; then
     tmp="$LOG_ABS/.sync_tmp.$BUNDLE_ID.sif"
     mkdir -p -- "$LOG_ABS"
@@ -1053,8 +1052,7 @@ M_CAND_HASH="$(meta candidate_content_hash)"
 
 # --- an optional container image (pack_transfer.R --with-sif) ------------------
 # Not a payload: retire_bundle installs it in log_dir/, never in the tracked tree.
-# Both halves or neither: META vouches for the bytes, and a transfer.sif it does
-# not vouch for is a stray.
+# Both halves or neither: a transfer.sif without its META row is a stray.
 SIF="transfer.sif"
 M_SIF="$(meta sif_hash)"
 if [ -n "$M_SIF" ]; then
