@@ -2,10 +2,11 @@
 # git for pack_transfer.R. The code itself still keeps to Bianca's floor
 # (R 3.6.0, bash 4.2); see AGENTS.md.
 #
-# After changing a pin, rebuild and update conda.lock (from the build log) and
-# the image references in README.md and .github/workflows/ci.yml:
-#   wave --conda-file environment.yml --freeze                 # Docker
-#   wave --conda-file environment.yml --freeze --singularity   # .sif
+# After changing a pin, rebuild, then update conda.lock and the image references
+# in README.md and .github/workflows/ci.yml:
+#   wave --conda-file environment.yml --freeze -o json                 # Docker; gives its buildId
+#   wave --conda-file environment.yml --freeze --singularity           # .sif
+#   curl -s https://wave.seqera.io/v1alpha1/builds/<buildId>/condalock > conda.lock
 # Built from this file: community.wave.seqera.io/library/transfer:fdfa0209ceedb536
 # and oras://community.wave.seqera.io/library/transfer:02d5289009f0c05d.
 name: transfer
