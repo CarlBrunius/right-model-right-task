@@ -23,6 +23,23 @@ model reads results on their way out: until a person releases them, they are sti
 There are few guidelines for doing reproducible, agent-assisted work this way: agents code outside, on synthetic
 data; the data stay inside.
 
+## How it works today, and where we are building
+
+Four places, two directions, two lifts done by hand. The cluster side is swappable: the same pattern should fit another
+NAISS sensitive-data service. The numbered marks are the work areas below.
+
+![The transfer protocol: local project and local wharf on the workstation; cluster wharf and cluster project on the
+secure cluster; code in by pack_transfer.R, a manual lift and move.sh; results out by postrun.R, a manual lift and
+stage_review.R; marks 1 to 5 show the work areas](transfer-map.svg)
+
+| Mark | Work area | What it changes | Owner |
+|---|---|---|---|
+| 1 | Installers | setup, configuration and preflight on both hosts | a team (taken) |
+| 2 | Containers | a container on the workstation side and one on the cluster side; expected to also give multi-OS support | a team (taken) |
+| 3 | Auto wharf sync | replaces both manual lifts | a team (taken) |
+| 4 | Command syntax | simpler commands for a better UX; for example, `move.sh` runs two ways today (`bash src/move.sh` and `bash <wharf>/<bundle>/move.sh`) | the maintainer (taken) |
+| 5 | Porting | R and bash to Rust or Python | **open** |
+
 ## Now / next / later
 
 - **Now (the day):** run the iris walkthrough with a laptop as "Bianca" (`BiancaTransfer/scenario/iris/LAPTOP.md`); an

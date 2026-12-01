@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 610" width="960" height="610" role="img" aria-labelledby="title desc">
+  <title id="title">Code in, results out: the transfer protocol and its work areas</title>
+  <desc id="desc">Workstation: local project and local wharf. Secure cluster (Bianca, or another NAISS sensitive-data service): cluster wharf and cluster project. Code goes in by pack_transfer.R, a manual lift and move.sh; results come out by postrun.R (a disclosure gate), a manual lift and stage_review.R. Numbered marks 1 to 5 are the work areas listed in the README.</desc>
+  <style>
+    svg { --bg:#ffffff; --ink:#14161a; --muted:#5b6369; --zone:#f3f7f7; --teal:#0b7f7c; --red:#c4362b; --badge:#14161a; --badgeink:#ffffff; }
+    @media (prefers-color-scheme: dark) {
+      svg { --bg:#0d1117; --ink:#e6edf3; --muted:#9aa7ad; --zone:#151c24; --teal:#3cc6c0; --red:#ff7a6c; --badge:#e6edf3; --badgeink:#0d1117; }
+    }
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: var(--ink); }
+    .zone { font-size: 17px; font-weight: 600; }
+    .sub { font-size: 13px; fill: var(--muted); }
+    .box { font-size: 18px; font-weight: 600; }
+    .code { font-family: ui-monospace, SFMono-Regular, Consolas, Menlo, monospace; font-size: 14px; }
+    .in { fill: var(--teal); } .out { fill: var(--red); }
+    .num { font-size: 13px; font-weight: 600; fill: var(--badgeink); text-anchor: middle; }
+    .bg { fill: var(--bg); } .zonefill { fill: var(--zone); } .card { fill: var(--bg); stroke: var(--ink); stroke-width: 1.5; }
+    .lin { stroke: var(--teal); stroke-width: 3; } .lout { stroke: var(--red); stroke-width: 3; }
+    .dot { fill: var(--badge); }
+    .ring { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 5; }
+    .dash { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 7 6; }
+  </style>
+  <defs>
+    <marker id="ah-in" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--teal)"/></marker>
+    <marker id="ah-out" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" style="fill:var(--red)"/></marker>
+  </defs>
+
+  <rect class="bg" width="960" height="610"/>
+
+  <!-- zones -->
+  <rect class="zonefill" x="20" y="20" width="400" height="470" rx="16"/>
+  <rect class="zonefill dash" x="540" y="20" width="400" height="470" rx="16"/>
+  <text class="zone" x="44" y="52">Workstation</text>
+  <text class="sub" x="44" y="72">has network; code developed on synthetic data</text>
+  <text class="zone" x="564" y="52">Secure cluster (Bianca today)</text>
+  <text class="sub" x="564" y="72">no outbound network; the real data stay here</text>
+  <text class="sub" x="564" y="458">Swappable: the same pattern for another NAISS</text>
+  <text class="sub" x="564" y="476">sensitive-data service, e.g. Arrhenius Sens or Miarka</text>
+
+  <!-- places -->
+  <rect class="card" x="60" y="110" width="320" height="80" rx="10"/>
+  <text class="box" x="80" y="143">Local project</text>
+  <text class="sub" x="80" y="166">code and synthetic data</text>
+  <rect class="card" x="60" y="320" width="320" height="80" rx="10"/>
+  <text class="box" x="80" y="353">Local wharf</text>
+  <text class="sub" x="80" y="376">to_bianca/   from_bianca/</text>
+  <rect class="card" x="580" y="110" width="320" height="80" rx="10"/>
+  <text class="box" x="600" y="143">Cluster project</text>
+  <text class="sub" x="600" y="166">analysis runs on the real data</text>
+  <rect class="card" x="580" y="320" width="320" height="80" rx="10"/>
+  <text class="box" x="600" y="353">Cluster wharf</text>
+  <text class="sub" x="600" y="376">SFTP drop zone</text>
+
+  <!-- workstation legs -->
+  <line class="lin" x1="170" y1="192" x2="170" y2="314" marker-end="url(#ah-in)"/>
+  <text class="code in" x="160" y="250" text-anchor="end">pack_transfer.R</text>
+  <text class="sub" x="160" y="269" text-anchor="end">make a bundle</text>
+  <line class="lout" x1="270" y1="318" x2="270" y2="196" marker-end="url(#ah-out)"/>
+  <text class="code out" x="282" y="250">stage_review.R</text>
+  <text class="sub" x="282" y="269">review, then take</text>
+
+  <!-- cluster legs -->
+  <line class="lout" x1="690" y1="192" x2="690" y2="314" marker-end="url(#ah-out)"/>
+  <text class="code out" x="680" y="250" text-anchor="end">postrun.R</text>
+  <text class="sub" x="680" y="269" text-anchor="end">disclosure gate</text>
+  <line class="lin" x1="790" y1="318" x2="790" y2="196" marker-end="url(#ah-in)"/>
+  <text class="code in" x="802" y="250">move.sh</text>
+  <text class="sub" x="802" y="269">dry run, then --apply</text>
+
+  <!-- manual lifts -->
+  <ellipse class="ring" cx="480" cy="362" rx="80" ry="62"/>
+  <line class="lin" x1="384" y1="346" x2="574" y2="346" marker-end="url(#ah-in)"/>
+  <text class="in" x="480" y="334" text-anchor="middle" font-size="14">manual lift</text>
+  <line class="lout" x1="576" y1="380" x2="388" y2="380" marker-end="url(#ah-out)"/>
+  <text class="out" x="480" y="402" text-anchor="middle" font-size="14">manual lift</text>
+
+  <!-- work-area marks: 1 installers and 2 containers on both projects, 3 wharf sync, 4 command syntax, 5 porting -->
+  <g>
+    <circle class="dot" cx="338" cy="110" r="13"/><text class="num" x="338" y="114.5">1</text>
+    <circle class="dot" cx="366" cy="110" r="13"/><text class="num" x="366" y="114.5">2</text>
+    <circle class="dot" cx="858" cy="110" r="13"/><text class="num" x="858" y="114.5">1</text>
+    <circle class="dot" cx="886" cy="110" r="13"/><text class="num" x="886" y="114.5">2</text>
+    <circle class="dot" cx="480" cy="292" r="13"/><text class="num" x="480" y="296.5">3</text>
+    <circle class="dot" cx="880" cy="246" r="13"/><text class="num" x="880" y="250.5">4</text>
+    <circle class="dot" cx="36" cy="530" r="13"/><text class="num" x="36" y="534.5">5</text>
+  </g>
+  <text class="sub" x="56" y="535" style="font-size:14px">Every script: base R and bash today. Port to Rust or Python?</text>
+
+  <!-- key -->
+  <line class="lin" x1="40" y1="576" x2="76" y2="576"/>
+  <text class="sub" x="86" y="581">code in</text>
+  <line class="lout" x1="160" y1="576" x2="196" y2="576"/>
+  <text class="sub" x="206" y="581">results out</text>
+  <circle class="dot" cx="306" cy="576" r="11"/><text class="num" x="306" y="580.5">n</text>
+  <text class="sub" x="324" y="581">work area (table in the README)</text>
+</svg>
