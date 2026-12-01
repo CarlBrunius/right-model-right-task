@@ -365,6 +365,21 @@ assertions failed first against the absent script.
 **Floor:** it arrives *inside a bundle* and runs before the R files are in place,
 so it is **bash-only under `move.sh`'s floor** — bash 4.2, no R.
 **Rationale:** `HANDOVER` items 2, 7g.
+**Built 2026-12-01 (hackathon), both halves; run on Bianca the same day by a participant, reported to go well.**
+- `src/install_local.sh` (workstation, bash 3.2): tested by `src/tests/test_install_local.R` (52 assertions, failed
+  first against the absent script): a fresh root reaches preflight 0 FAIL with only the identity values given; a
+  copy, not a clone; policy files installed empty even from a filled source; a non-empty target refused; odd project
+  ids and `user-project` logins warned about; `--local-dir=~/x` expanded (the shell does not, after `=`).
+- `src/install_bianca.sh` (Bianca, bash 4.2, run from the wharf; dry run, then `--apply`): tested by
+  `src/tests/test_install_bianca.R` (37 assertions, failed first) with folders playing the wharf and `/proj`: checks
+  `wharf_bianca` resolves to the folder it runs from, installs with verified `cp`, clears the wharf root, runs
+  preflight and on 0 FAIL authors epoch 1, and hands `FILE_MANIFEST.tsv` back through the wharf. End to end, the
+  workstation then reaches preflight 0 FAIL and verifies against Bianca's epoch 1. Refuses, writing nothing, on a
+  stray in the wharf root, a wharf mismatch, a non-empty target, an empty `wd_bianca`.
+- On Bianca: the setup was run there on 2026-12-01 and reported to go well (operator's report; no console capture
+  in this repo). `--target`, the full-path option, was added afterwards and has run only on a laptop. The
+  walkthrough's step 0 is not rewritten yet (that is T-31's re-capture). Departs from the spec's name: two
+  scripts, not one `install.sh`.
 
 ### T-02 · one shared `sync.conf`
 **Model: Opus-only** — two-host migration that strands the secure host if the order is wrong; parser key order is load-bearing.
