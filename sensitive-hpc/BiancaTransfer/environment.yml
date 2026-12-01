@@ -3,7 +3,7 @@
 # (R 3.6.0, bash 4.2); see AGENTS.md.
 #
 # After changing a pin, rebuild and update conda.lock (from the build log) and
-# the three image references in README.md:
+# the image references in README.md and .github/workflows/ci.yml:
 #   wave --conda-file environment.yml --freeze                 # Docker
 #   wave --conda-file environment.yml --freeze --singularity   # .sif
 # Built from this file: community.wave.seqera.io/library/transfer:fdfa0209ceedb536
