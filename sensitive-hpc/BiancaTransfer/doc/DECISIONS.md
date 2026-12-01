@@ -2016,7 +2016,7 @@ It stays ahead only on hosts where `write` is skipped.
 
 ## D34 · A container image may ride in an inbound bundle as `transfer.sif`
 
-**Proposed 2026-12-01, not yet agreed by the maintainer.**
+**Decided 2026-12-01 by the operator, with D35, which relies on it.**
 `pack_transfer.R --with-sif` copies `log_dir/transfer.sif` into the bundle and
 records `sif_hash` in `BUNDLE_META.tsv`. `move.sh` allows it
 beside the control files (`is_control`) only with that row: a row without the
