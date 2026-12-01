@@ -18,10 +18,10 @@ fake_bin <- function(names) {
   d <- tempfile("bin_"); dir.create(d)
   for (n in names) {
     p <- file.path(d, n)
-    writeBin(charToRaw(paste0("#!/bin/sh\necho ", n, " \"$@\"\n")), p)
+    writeBin(charToRaw(paste0("#!/bin/sh\n[ \"$1\" = pull ] && echo junk > \"$2\"\necho ", n, " \"$@\"\n")), p)
     Sys.chmod(p, "755")
   }
-  file.symlink(Sys.which("sed"), file.path(d, "sed"))
+  for (t in c("sed", "dirname", "mkdir", "rm", "mv", "sha256sum")) file.symlink(Sys.which(t), file.path(d, t))
   d
 }
 run_in <- function(root, bin, ...) {
@@ -48,11 +48,19 @@ expect(s$status == 0L && grepl("^singularity exec .*transfer.sif bash src/move.s
        paste("singularity stands in for apptainer -", s$out))
 
 nosif <- file.path(tempdir(), "run_nosif"); dir.create(nosif)
-d <- run_in(nosif, fake_bin(ALL), "pack_transfer", "--pack")
+d <- run_in(nosif, fake_bin(c("docker", "conda", "id")), "pack_transfer", "--pack")
 expect(d$status == 0L && grepl(paste0(" -v ", normalizePath(nosif), ":/work/run_nosif -w /work/run_nosif "),
                                d$out, fixed = TRUE) &&
          grepl("community.wave.seqera.io/library/transfer:[0-9a-f]+ Rscript src/pack_transfer.R --pack$", d$out),
-       paste("without a .sif, docker runs the image with the project under its own name -", d$out))
+       paste("without apptainer, docker runs the image with the project under its own name -", d$out))
+
+pull <- file.path(tempdir(), "run_pull"); dir.create(pull)
+p <- run_in(pull, fake_bin(ALL), "preflight")
+expect(p$status == 1L &&
+         grepl("apptainer pull archive/transfer_log/transfer.sif.part oras://community.wave.seqera.io/library/transfer:", p$out, fixed = TRUE) &&
+         grepl("HALT: the image pulled", p$out, fixed = TRUE) &&
+         length(list.files(file.path(pull, "archive/transfer_log"))) == 0L,
+       paste("without a .sif, apptainer pulls the pinned image and refuses one whose hash differs -", p$out))
 
 dir.create(file.path(nosif, "src/tests"), recursive = TRUE)
 file.create(file.path(nosif, "src/tests/run_tests.R"))

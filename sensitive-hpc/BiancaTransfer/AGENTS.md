@@ -70,7 +70,7 @@ project root" as a constraint, not a convention.
 
 **Run the whole suite.** `bash src/run.sh tests` from the project root, in the
 container (D35); CI runs the same.
-It takes about three minutes and spawns real subprocesses. 1704 assertions; it
+It takes about three minutes and spawns real subprocesses. 1705 assertions; it
 should end `0 failed`. **Update that number when you add tests** — it is a
 tripwire for tests going missing, and a stale one catches nothing.
 

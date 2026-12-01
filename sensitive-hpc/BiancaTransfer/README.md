@@ -137,13 +137,12 @@ conda. `src/run.sh` uses the first it finds, in that order, and runs the tool in
 the image built from `environment.yml` (R 4.5.3, bash, coreutils, diffutils,
 findutils, git, pinned; `conda.lock` pins every package):
 
-```bash
-# Apptainer or Singularity: pull the image into log_dir, then check its hash
-mkdir -p archive/transfer_log
-apptainer pull archive/transfer_log/transfer.sif oras://community.wave.seqera.io/library/transfer:02d5289009f0c05d
-sha256sum archive/transfer_log/transfer.sif   # 8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830
+Apptainer, Singularity and Docker need no setup: on first use `src/run.sh` pulls
+the pinned image (with Apptainer or Singularity into
+`archive/transfer_log/transfer.sif`, kept only if its sha256 is the pinned one).
+conda (linux-64) needs the environment once:
 
-# Docker pulls the image itself. conda (linux-64):
+```bash
 conda create -n transfer --file conda.lock
 ```
 
