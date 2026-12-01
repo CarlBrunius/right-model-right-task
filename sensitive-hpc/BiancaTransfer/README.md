@@ -168,7 +168,8 @@ Setup is two commands (T-01), one per host:
   `/proj/<naiss-project>/<workdir>/` (or `--target=<full path>`), clears the wharf root, runs preflight and authors epoch 1, leaving
   `FILE_MANIFEST.tsv` in the wharf for the workstation to download.
 
-Tested on a laptop with folders playing the hosts; not yet run on Bianca itself. `scenario/iris/README.md` step 0
+Tested on a laptop with folders playing the hosts, and run on Bianca on 2026-12-01 (the `--target` option only on a
+laptop so far). `scenario/iris/README.md` step 0
 still describes the same setup by hand.
 
 ## What each file does
