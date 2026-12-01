@@ -157,10 +157,10 @@ expect(file.exists(file.path(BUNDLE0, "move.sh")),
        "the packer ships move.sh inside the bundle (a bundle must be self-placing)")
 
 # A scenario = a pristine clone of Bianca with the bundle already in its wharf.
-scen <- function(nm) {
+scen <- function(nm, bundle = BUNDLE0) {
   root <- copy_tree(B0, file.path(tempdir(), paste0("mv_", nm)))
   dir.create(file.path(root, "wharf/to_bianca"), recursive = TRUE, showWarnings = FALSE)
-  copy_tree(BUNDLE0, file.path(root, "wharf/to_bianca", BID))
+  copy_tree(bundle, file.path(root, "wharf/to_bianca", BID))
   root
 }
 epoch_of <- function(root) U$read_manifest_header(file.path(root, "doc/FILE_MANIFEST.tsv"))$epoch
@@ -179,6 +179,17 @@ retarget <- function(root, bid, from, to) {
   writeBin(charToRaw(lf(mt)), file.path(bdir, "BUNDLE_META.tsv"))
   file.rename(bdir, file.path(root, "wharf/to_bianca", nid))
   nid
+}
+
+# Insert `cmd` into a bundle's move.sh after the one line containing `pattern`
+# (plus `offset`), so a test can stop the placer at a chosen point. Returns the
+# matched line.
+inject_after <- function(path, pattern, cmd, offset = 0L) {
+  src <- strsplit(rawToChar(rd(path)), "\n", fixed = TRUE)[[1]]
+  k <- grep(pattern, src, fixed = TRUE)
+  expect(length(k) == 1L, paste("fixture: exactly one line of move.sh contains", pattern))
+  wr(path, lf(append(src, cmd, after = k[1] + offset)))
+  src[k[1]]
 }
 
 ## --- 1. dry run is genuinely dry ---------------------------------------------
@@ -1688,23 +1699,16 @@ expect(paste0("sif_hash\t", U$content_hash(SIF32, "binary")) %in%
          readLines(file.path(B32, "BUNDLE_META.tsv"), warn = FALSE),
        "BUNDLE_META records the image's hash")
 
-sif_scen <- function(nm) {
-  root <- copy_tree(B0, file.path(tempdir(), paste0("mv_", nm)))
-  dir.create(file.path(root, "wharf/to_bianca"), recursive = TRUE, showWarnings = FALSE)
-  copy_tree(B32, file.path(root, "wharf/to_bianca", BID))
-  root
-}
-
 need_of <- function(out) as.numeric(sub(".*space: need ([0-9]+) bytes.*", "\\1",
                                         grep("space: need", strsplit(out, "\n", fixed = TRUE)[[1]], value = TRUE)))
 
-R32 <- sif_scen("sif_ok")
+R32 <- scen("sif_ok", B32)
 d32 <- run_move(R32, BID)
 expect(d32$status == 0L, paste("the dry run accepts a bundle with a verified image -", d32$out))
 expect(grepl("container    : transfer.sif, hash checked", d32$out, fixed = TRUE),
        "the dry run reports the image as checked")
 n32 <- run_move(scen("sif_none"), BID)
-expect(n32$status == 0L && identical(need_of(d32$out) - need_of(n32$out), length(SIFB) + 0),
+expect(n32$status == 0L && need_of(d32$out) - need_of(n32$out) == length(SIFB),
        paste("the space check counts the image's bytes -", need_of(d32$out), need_of(n32$out)))
 SIF_AT <- file.path(R32, "archive/transfer_log/transfer.sif")
 wr(SIF_AT, "an older image")
@@ -1723,12 +1727,9 @@ expect(any(grepl("analysis/a.R", m32, fixed = TRUE)) && !any(grepl("transfer.sif
 
 # A kill after the baseline install, before retire_bundle, converges on re-run
 # with the image installed (the scenario-19 window, with an image aboard).
-R32k <- sif_scen("sif_kill")
+R32k <- scen("sif_kill", B32)
 mv32k <- file.path(R32k, "wharf/to_bianca", BID, "move.sh")
-s32k <- strsplit(rawToChar(rd(mv32k)), "\n", fixed = TRUE)[[1]]
-k32 <- grep('^journal "BASELINE_INSTALLED"', s32k)
-expect(length(k32) == 1L, "fixture: found the BASELINE_INSTALLED journal line to cut after")
-wr(mv32k, lf(append(s32k, "kill -9 $$", after = k32[1])))
+inject_after(mv32k, 'journal "BASELINE_INSTALLED"', "kill -9 $$")
 i32k <- run_move(R32k, BID, "--apply", "--accept-new-placer")
 expect(killed_by(i32k$status, 9L) && epoch_of(R32k) == 2L,
        paste("fixture: the run died of the kill, after the baseline install -", i32k$status))
@@ -1738,14 +1739,11 @@ expect(r32k$status == 0L && identical(rd(file.path(R32k, "archive/transfer_log/t
        paste("the re-run converges and installs the image -", r32k$out))
 
 # An interrupt between staging the image and installing it leaves no staged copy.
-R32i <- sif_scen("sif_int")
-mv32i <- file.path(R32i, "wharf/to_bianca", BID, "move.sh")
-s32i <- strsplit(rawToChar(rd(mv32i)), "\n", fixed = TRUE)[[1]]
-k32i <- grep('cp -- "$INBOUND/$SIF" "$tmp"', s32i, fixed = TRUE)
-expect(length(k32i) == 1L && endsWith(s32i[k32i[1]], "||"),
-       "fixture: found the line that stages the image, continued onto the next")
+R32i <- scen("sif_int", B32)
 # After the continuation line: between the two, the kill would become the || branch.
-wr(mv32i, lf(append(s32i, "kill -INT $$", after = k32i[1] + 1L)))
+l32i <- inject_after(file.path(R32i, "wharf/to_bianca", BID, "move.sh"),
+                     'cp -- "$INBOUND/$SIF" "$tmp"', "kill -INT $$", offset = 1L)
+expect(endsWith(l32i, "||"), "fixture: the line that stages the image continues onto the next")
 i32i <- run_move(R32i, BID, "--apply", "--accept-new-placer")
 tmp32 <- list.files(file.path(R32i, "archive/transfer_log"), all.files = TRUE)
 expect(killed_by(i32i$status, 2L) && grepl("INTERRUPTED by SIGINT", i32i$out, fixed = TRUE),
@@ -1753,7 +1751,7 @@ expect(killed_by(i32i$status, 2L) && grepl("INTERRUPTED by SIGINT", i32i$out, fi
 expect(BID %in% tmp32 && !any(startsWith(tmp32, ".sync_tmp.")),
        paste("the interrupted install leaves no staged image behind -", paste(tmp32, collapse = " ")))
 
-R32t <- sif_scen("sif_tampered")
+R32t <- scen("sif_tampered", B32)
 st <- file.path(R32t, "wharf/to_bianca", BID, "transfer.sif")
 wr(st, c(SIFB, as.raw(0x00)))
 t32 <- run_move(R32t, BID, "--apply")
@@ -1762,7 +1760,7 @@ expect(t32$status == 1L && grepl("transfer.sif does not match BUNDLE_META", t32$
 expect(identical(rd(file.path(R32t, "analysis/a.R")), charToRaw("old body")) && epoch_of(R32t) == 1L,
        "...before anything is placed")
 
-R32m <- sif_scen("sif_missing")
+R32m <- scen("sif_missing", B32)
 unlink(file.path(R32m, "wharf/to_bianca", BID, "transfer.sif"))
 g32 <- run_move(R32m, BID)
 expect(g32$status == 1L && grepl("records a transfer.sif but the bundle has none", g32$out, fixed = TRUE),
