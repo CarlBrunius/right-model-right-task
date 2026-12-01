@@ -38,7 +38,7 @@ see. The quickest ones:
 |---|---|---|
 | 1 Router | Label the six seed tasks in [`router/tasks_template.tsv`](router/tasks_template.tsv) yourself, then compare with a neighbour | nothing |
 | 2 Distributor | Read [`distributor/CODEMAP.md`](distributor/CODEMAP.md), then run the toy task's tests: `cd distributor/stage2/toy` and `Rscript tests/run_tests.R` | R |
-| 3 Sensitive HPC | The one-laptop iris walkthrough, [`sensitive-hpc/BiancaTransfer/scenario/iris/LAPTOP.md`](sensitive-hpc/BiancaTransfer/scenario/iris/LAPTOP.md) | R, bash 4 or newer |
+| 3 Sensitive HPC | The one-laptop iris walkthrough, [`sensitive-hpc/BiancaTransfer/scenario/iris/LAPTOP.md`](sensitive-hpc/BiancaTransfer/scenario/iris/LAPTOP.md) | R, bash 4 or newer, the mixOmics package (Bioconductor; a large install, start it first) |
 | 4 Guardrails | `node guardrails/try_gate.mjs`: the real send gate on a fake governed project | Node.js 22 or newer |
 
 ## Model access
