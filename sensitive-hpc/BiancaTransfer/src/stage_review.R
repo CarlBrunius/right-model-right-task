@@ -118,6 +118,18 @@ read_tsv_lf <- function(path) {
 }
 
 pick_bundle <- function() {
+  # T-50: with a mounted wharf, from_bianca/ is read straight out of Bianca's
+  # wharf. On a dead mount it would be read out of an empty local directory, and
+  # "bring a review bundle here first" is then the wrong advice: nothing is to be
+  # carried, the mount is down. Dry run and --apply alike, since both read it.
+  if (identical(.SR_CFG$wharf_local_mount, "yes")) {
+    ms <- wharf_mount_state(.SR_CFG$wharf_local)
+    if (!identical(ms$state, "live")) halt(wharf_mount_refusal(ms))
+    if (!dir.exists(WHARF_IN))
+      halt("no ", WHARF_IN, "/ in the mounted wharf -- Bianca has not packed a review",
+           " bundle yet (postrun.R --pack). Nothing is to be carried: it appears here",
+           " when it is packed.")
+  }
   if (!dir.exists(WHARF_IN))
     halt("no ", WHARF_IN, "/ -- there is nothing to stage. Bring a review bundle here first.")
   b <- list.dirs(WHARF_IN, recursive = FALSE, full.names = FALSE)

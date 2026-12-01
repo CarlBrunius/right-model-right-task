@@ -2013,3 +2013,75 @@ It stays ahead only on hosts where `write` is skipped.
   anything is written: `stage_review.R`'s DRIFT classification (today it runs
   after archiving) and `sync_check.R write`'s archive comparison.
 - `move.sh` takes its lock from the start of any run that is not `--dry-run`.
+
+## D34 · The workstation may mount Bianca's wharf, and then nothing is carried (T-50)
+
+**Proposed 2026-12-01 at the hackathon, as T-50. Not yet decided by the
+operator: this entry records the design the branch implements, for the
+operator to accept or reverse.**
+
+**The question.** The operator, 2026-09-21: *"I'm not loving having to transfer
+files manually."* Every exchange has two hand carries: the inbound bundle up to
+Bianca's wharf, and the review bundle back down. UPPMAX documents mounting the
+wharf on a computer outside Bianca with `sshfs` (docs.uppmax.uu.se,
+cluster_guides/wharf, "Mounting the wharf"). If `wharf_local` is that mount,
+`pack_transfer.R` writes straight into Bianca's wharf and `stage_review.R` reads
+straight out of it. Both carries disappear, and nothing in `move.sh` or the
+bundle format changes.
+
+**Alternatives.** (A) Document it only: set `wharf_local` to the mount point,
+no code. (B) A key that declares the mount, and tools that refuse until it is
+live. (C) Have the tools run `sshfs` themselves. **Chosen: B.** (A) fails
+silently in the one way that matters: when the mount drops, the mount point is
+an ordinary empty local directory, every write into it succeeds, preflight's
+writability probe passes, and the bundle never reaches Bianca. (C) puts a
+password and a 2FA prompt inside a tool that must stay base R, and a mount
+lifetime inside a process that ends.
+
+**The rule.**
+- `wharf_local_mount = no | yes` in the shared `sync.conf`, default `no`.
+  Both parsers know it (an unknown key is an error in both); only the
+  workstation tools and `postrun.R`'s closing message read it. `move.sh`
+  never does.
+- **Live means "a different filesystem from the project root".** POSIX
+  `df -P` on Linux and macOS; on Windows, a different volume (drive letter or
+  UNC share). An unmounted mount point sits on the project's own disk, so it
+  reads as down. `df` is bounded at 20 s, because a dead sshfs connection can
+  hang anything that stats it; no answer reads as down (fail closed).
+- `pack_transfer.R --pack` and `stage_review.R` (dry run and `--apply`) HALT
+  on a mount that is not live. The pack dry run only says so: seeing the
+  payload needs no mount. `preflight.R` prints a `wharf local mount` line, FAIL
+  when down, and prints nothing at all when the key is `no`, so every existing
+  screen and count is unchanged.
+- **A bundle is built under `to_bianca/.partial-<id>` and renamed to `<id>`
+  last.** A pack that dies midway, which a dropped mount makes ordinary, leaves
+  nothing `move.sh` will try to place: it globs `to_bianca/*/`, which skips a
+  leading dot. The next pack names the leftover as an unfinished pack. This
+  applies with or without a mount; locally it costs one rename.
+- With the mount live, the pack says the bundle is already in Bianca's wharf
+  and must not be uploaded as well (a second copy would make `move.sh` refuse
+  to choose between two bundles).
+
+**What changes in the threat model, stated.** With a hand carry, there is a
+moment between `postrun.R --pack` and the download when a person can read
+`REVIEW.md` on Bianca and decide not to download. **With a mounted wharf that
+moment is gone: the workstation sees the review bundle as soon as it is
+written, so `postrun.R --pack` is the release.** The decision moves to the
+postrun dry run, where every verdict is already printed. postrun says this on
+the screen when the key is `yes`. Two more things follow. Anything else in the
+wharf is visible on the workstation while it is mounted. And anything running
+on the workstation can read the mount, which includes coding agents, so the
+mount point belongs outside every directory an agent is allowed to read.
+Unmount when not transferring.
+
+**Rollout.** The key ships commented out in `sync.conf`, and absent means `no`.
+A parser older than this change refuses a file that sets it ("unknown
+setting"), and `move.sh` sources the *installed* `config.sh` before a bundle
+can replace it. So a host must run the new `src/` before its `sync.conf`
+sets the key; set the line on Bianca first, and on the workstation last.
+
+**What it does not check.** That the mount is of the *right* wharf: the
+source is printed (`user@bianca-sftp.uppmax.uu.se:...`) for a person to read,
+and nothing compares it with `uppmax_user` or `naiss_project`. A mount point
+on a second *local* disk also reads as live. Neither was tested against the
+real bianca-sftp: the suite stands a tmpfs in for the mount.
