@@ -14,12 +14,19 @@ plain bash and should work there too.
 
 - **R** (any version from 3.6.0) and **bash 4 or newer**. Windows: Git for Windows
   provides bash. macOS: the system `/bin/bash` is 3.2, so `brew install bash` first.
+- **`Rscript` on the `PATH` of that bash** (check with `Rscript --version`). On Windows
+  Git Bash it often is not: call it by its full path, for example
+  `"/c/Program Files/R/R-4.6.1/bin/Rscript.exe"`, or add that folder to `PATH`.
+- **A working folder whose path has no spaces** (`~/bt` below is fine; a folder under
+  `OneDrive - <org>` is not).
 - **The `mixOmics` package** for step 5 only (the analysis; the tool itself needs no
-  packages):
+  packages). It is a large install from Bioconductor, so **start it first**:
 
   ```r
   install.packages("BiocManager"); BiocManager::install("mixOmics")
   ```
+- **Time:** the commands of cycle 1 run in a few minutes. With reading and predicting
+  the gate's verdicts, which is the point, budget about an hour.
 
   Cycle 2 also needs `MUVR2`, from CRAN: `install.packages("MUVR2")`. Cycle 1 alone
   makes the point, so leave cycle 2 out if time is short.

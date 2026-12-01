@@ -220,8 +220,8 @@ Open, from `doc/TASKS.md` (each entry there says how it was found and which test
 
 ## About this copy
 
-A snapshot of BiancaTransfer (`main`, 2026-12-01) for the hackathon, with the maintainer's working history left out:
-`NOTES.md`, `devel/`, `doc/HANDOVER.md` and the `doc/TASK_*.md` plans. Where `AGENTS.md`, `doc/TASKS.md` or
-`doc/DECISIONS.md` cite them, they refer to the original repository. `sync.conf`'s `uppmax_user` and `naiss_project`
+A snapshot of BiancaTransfer taken on 2026-12-01 for the hackathon. The maintainer's working history is not part of
+it (`NOTES.md`, `devel/`, `doc/HANDOVER.md` and the `doc/TASK_*.md` plans); where `AGENTS.md`, `doc/TASKS.md` or
+`doc/DECISIONS.md` cite them, the citation is background this copy does not carry. `sync.conf`'s `uppmax_user` and `naiss_project`
 hold placeholders (`your-uppmax-user`, `naiss0000-0-0000`): put in your own for a real Bianca project, or follow
 `scenario/iris/LAPTOP.md`.

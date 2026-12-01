@@ -1,11 +1,11 @@
 # Working in this repository
 
-> **This is the hackathon copy** (`sensitive-hpc/BiancaTransfer/`, a snapshot of
-> BiancaTransfer `main` on 2026-12-01). The top-level `AGENTS.md` of the hackathon
-> repository applies as well. This copy leaves out the maintainer's history:
-> `NOTES.md`, `devel/`, `doc/HANDOVER.md` and `doc/TASK_*.md`. Where this file cites
-> them, they live in the original repository. The rules below are the original
-> repository's, unchanged; in this copy, "the project root" means this folder.
+> **This is the hackathon copy** (`sensitive-hpc/BiancaTransfer/`, a snapshot taken
+> on 2026-12-01), and it is **public**. The top-level `AGENTS.md` of the hackathon
+> repository applies as well. The maintainer's working history is not part of it
+> (`NOTES.md`, `devel/`, `doc/HANDOVER.md`, `doc/TASK_*.md`): where this file or
+> `doc/` cites those, treat the citation as background you do not have. In this
+> copy, "the project root" means this folder.
 
 Read this before changing anything. It is short because most of it is
 non-negotiable. Then:
@@ -13,8 +13,8 @@ non-negotiable. Then:
 - **`doc/TASKS.md` — what to do next.** The queue, and the only queue. Every
   entry names the test that finishes it.
 - `doc/DECISIONS.md` — why the design is what it is (D1–D33).
-- `doc/HANDOVER.md` (original repository only) — why each task is what it is,
-  what was tried, what it cost. Rationale and history; **not** the queue.
+- `doc/HANDOVER.md` (not in this copy) — why each task is what it is, what was
+  tried, what it cost. Rationale and history; **not** the queue.
 
 A new task goes in `TASKS.md`. A `TASK_*.md` file is only for a plan too long to
 sit in a queue entry, and must be pointed at from one.
@@ -23,9 +23,8 @@ sit in a queue entry, and must be pointed at from one.
 
 A reusable tool for moving files between a workstation and a NAISS/UPPMAX Bianca
 project. It was lifted out of a real GDPR-regulated study, which stays private.
-**This repository is right now intended to become private, but may go public at a later stage.**
-
-That last sentence is a working constraint, not a footnote. See *Publishing* below.
+**This copy is public.** See *Publishing* below for what that means for every
+commit.
 
 ## The four things that must not break
 
@@ -200,12 +199,8 @@ tutorial's answer key, is never judged. See HANDOVER item 5a.
 
 ## Publishing
 
-This repo is private today and may go public later, which changes *when* this list
-is enforced but not *whether*: a private remote may be added now, a public one only
-once this list is clean. It still binds every commit made today, because **a string
-committed now survives its own later deletion** — the same reasoning as D13. Write
-everything as though the repo were already public; what relaxed is the release
-gate, not the hygiene.
+This copy is public, so this list binds every commit, and **a string committed now
+survives its own later deletion** — the same reasoning as D13.
 
 - **No real identifier shapes.** They describe a live cohort's ID format. Putting
   them in a public repo defeats the gate they configure, through the one channel
