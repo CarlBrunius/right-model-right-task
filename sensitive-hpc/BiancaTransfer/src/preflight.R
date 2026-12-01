@@ -523,6 +523,25 @@ check("identifier shapes (M1)", {
 for (.wf in .PF_WHARFS)
   check(paste0("wharf writable (", .wf$label, ")"),
         pf_wharf_verdict(.wf$cfg, .wf$p, .wf$label))
+# T-50: a declared mount must be LIVE. The writable probe above passes on an
+# unmounted mount point too -- it is an ordinary empty directory then -- so it
+# cannot answer this. Only when declared: with wharf_local_mount = no there is no
+# line at all, so every existing screen and count is unchanged. Not on Bianca,
+# which never reads wharf_local; nor where no part of the path exists.
+if (!is.null(.PF_CFG) && identical(.PF_CFG$wharf_local_mount, "yes"))
+  check("wharf local mount", {
+    .mp <- pf_abs(.PF_CFG$wharf_local)
+    if (IS_BIANCA)
+      "not checked here -- Bianca does not read wharf_local"
+    else if (pf_no_ancestor(.mp))
+      "not on this host -- no part of the path exists here; it is checked on the host that uses it"
+    else {
+      .ms <- wharf_mount_state(.mp)
+      if (identical(.ms$state, "live")) paste("live:", .ms$detail)
+      else list("FAIL", paste0("NOT mounted: ", .ms$detail, ". pack_transfer.R --pack and",
+                               " stage_review.R refuse until it is"))
+    }
+  })
 check("log dir writable", {
   # A READINESS CHECK MUST NOT CHANGE THE TREE IT IS CHECKING. This used to
   # dir.create() the areas it tested, which on Bianca (2026-09-02) manufactured

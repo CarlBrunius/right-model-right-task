@@ -94,6 +94,46 @@ What you should see, as on Bianca: step 4's dry run says `new 2   update 1`; ste
 says `include 2   withheld 4   withheld-unnameable 2   gone 0`, and after the six
 fixes `include 5   withheld 0`.
 
+## No carrying: the mounted wharf, on one laptop
+
+[`README.md`](../../README.md), "Mounting the wharf", removes both carries
+(steps 3 and 7) by mounting Bianca's wharf on the workstation. You can watch it
+on one laptop in two ways. Either way, set the two lines in `sync.conf` in
+**both** folders: it is one shared file.
+
+**Without sshfs.** Both "hosts" are on one disk here, so they can simply share
+one wharf:
+
+```
+wharf_local       = <ABSOLUTE path of ~/bt/wharf_bianca>
+wharf_local_mount = no
+```
+
+Steps 3 and 7 disappear: `--pack` writes straight into
+`wharf_bianca/to_bianca/`, and step 8 reads `wharf_bianca/from_bianca/`. Keep
+`wharf_local_mount = no`. The shared folder is on the laptop's own disk, not a
+mount, and `yes` is refused for exactly that reason; set it to `yes` once and
+run `Rscript src/preflight.R` in `MyBiancaTest` to see the refusal.
+
+**With sshfs (macOS or Linux).** A real mount of the same folder, over ssh to
+your own machine (macOS: System Settings > General > Sharing > Remote Login):
+
+```bash
+mkdir -p ~/bt_wharf_mnt
+sshfs localhost:$HOME/bt/wharf_bianca ~/bt_wharf_mnt
+```
+
+```
+wharf_local       = <ABSOLUTE path of ~/bt_wharf_mnt>
+wharf_local_mount = yes
+```
+
+`Rscript src/preflight.R` in `MyBiancaTest` prints `wharf local mount` as
+`live: localhost:... mounted on ...`. Now unmount it (`umount ~/bt_wharf_mnt`)
+and run `Rscript src/pack_transfer.R --pack`: it refuses, because the mount
+point is an empty local folder again and a bundle written there would never
+arrive. That refusal is what the key adds.
+
 ## What the laptop does not show you
 
 - **Two operating systems.** Bianca runs Linux with bash 4.2 and R 3.6.0; your laptop

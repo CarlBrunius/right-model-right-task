@@ -298,6 +298,7 @@ on constraints that change.
 | T-46 | one call per leg: every writing tool writes with no flag when its run is clean; `--dry-run`, `--force`, exit 6 (D33) | test | open, **decided 2026-11-30 (D33)**; operator 2026-11-29: after D32, before T-48 | Opus-only |
 | T-49 | drop `sync_check.R write` from the routine cycle: the next push records the reviewed `results/` rows | DECISION + test | open, **operator 2026-11-30: after T-48, before T-01**; idea only, not yet checked through | Opus-only |
 | T-47 | remove `move.sh`'s pre-T-02 `wharf_dir` fallback | test | open, **unblocked 2026-11-29**: both hosts run the new layout | Sonnet-eligible |
+| T-50 | mount Bianca's wharf on the workstation (`wharf_local_mount = yes`): no hand carry in either direction (D34) | DECISION + test | **built on a branch 2026-12-01 (hackathon)**; D34 awaits the operator; not yet run against the real bianca-sftp | Opus-only |
 | **B — disclosure-review correctness** | | | | |
 | ~~T-28~~ | ~~should the outbound content scan be `results/`-only?~~ | DECISION | **DONE — D22** | — |
 | ~~T-29~~ | ~~widen gate 4 to code and docs; exempt the three policy files~~ | test | **DONE 2026-09-08** | — |
@@ -511,6 +512,39 @@ routine command at all.
 without `sync_check.R write`, and a released result that changes between
 cycles is placed as an UPDATE, not reported as DRIFT. Each is watched failing
 first against today's code.
+
+### T-50 · mount Bianca's wharf on the workstation · DECISION + test
+**Model: Opus-only**: it moves the release point of the outbound leg (D34).
+**Spec: `doc/TASK_T50_spec.md`. Plan, as carried out: `doc/TASK_T50_plan.md`.**
+**Operator, 2026-09-21:** *"I'm not loving having to transfer files manually."*
+UPPMAX documents mounting the wharf outside Bianca with `sshfs`. With
+`wharf_local` on that mount, both hand carries go.
+**Built on a branch, 2026-12-01:** the `wharf_local_mount` key in both parsers;
+a live-mount check (a different filesystem from the project root, `df -P`;
+a different volume on Windows) that `pack_transfer.R --pack`,
+`stage_review.R` and `preflight.R` refuse on; bundles built under
+`.partial-<id>` and renamed last; `postrun.R` saying that under a mount packing
+is the release. `src/tests/test_wharf_mount.R` runs a whole exchange through a
+tmpfs standing in for the mount, and each refusal was watched failing against
+a mutation that removes it.
+**Measured with a real sshfs mount, 2026-12-01** (Linux, sshfs 3.7 over ssh to
+localhost, the wharf at the UPPMAX layout path): a whole exchange with nothing
+carried; unmounting makes preflight FAIL and `--pack` HALT with nothing
+written; killing the connection under a live mount (`-o reconnect`) makes `df`
+fail in about a second, not hang, and both refuse. Mounting as a different
+user from the one that ran postrun makes `stage_review.R --apply` HALT after
+placing, because it cannot clear the bundle; the README now says to mount as
+the same user.
+**Not yet done.**
+- The operator decides D34, in particular the release-point change.
+- One real exchange through an sshfs mount of bianca-sftp: the remote path to
+  mount (the sftp server lists projects at its root), whether `df -P` reports
+  the mount the same way under macFUSE and FUSE-T, and how a dropped
+  connection shows up there (2FA makes `reconnect` unable to log in again).
+- Windows (sshfs-win): the volume check is written but has run only as a
+  string test.
+**Done when** that real exchange runs with no hand carry, and the README's
+mount command is the one that worked.
 
 ### T-48 · the three policy files survive how they are really filled in · DECISION + test
 **Model: Opus-only**: it changes what may write to a gate's exception file, and

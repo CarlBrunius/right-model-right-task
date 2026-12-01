@@ -78,7 +78,7 @@ hash_hex() {
 }
 
 SYNC_KEYS="project uppmax_user naiss_project wd_local wd_bianca
-           track_dirs push_dirs sensitive_dir wharf_local wharf_bianca manifest archive_dir
+           track_dirs push_dirs sensitive_dir wharf_local wharf_bianca wharf_local_mount manifest archive_dir
            log_dir incoming_dir overrides identifiers allowlist gate_mode small_cell content_scan_max
            backup_retention_days deny_ext"
 # T-02 (2026-11-27): the keys of the old per-host layout. A file that still sets
@@ -104,6 +104,9 @@ cfg_defaults() {
   # config behaves exactly as it did under the single key (see src/config.R).
   CFG_wharf_local="wharf"
   CFG_wharf_bianca="wharf"
+  # T-50: is wharf_local a mount of Bianca's wharf? See src/config.R. move.sh
+  # never reads it; it is here because an unknown key is an error in both parsers.
+  CFG_wharf_local_mount="no"
   CFG_manifest="doc/FILE_MANIFEST.tsv"
   CFG_archive_dir="doc/manifest_archive"
   CFG_log_dir="archive/transfer_log"
@@ -123,7 +126,7 @@ cfg_defaults() {
 # caller decides whether that is fatal. It always is, in move.sh.
 # The scalar (text) settings -- the same set as the chr entries of .CFG_SPEC in
 # src/config.R. Only these are subject to {name} substitution.
-CFG_SCALARS="project uppmax_user naiss_project wd_local wd_bianca wharf_local wharf_bianca manifest
+CFG_SCALARS="project uppmax_user naiss_project wd_local wd_bianca wharf_local wharf_bianca wharf_local_mount manifest
              archive_dir log_dir incoming_dir overrides identifiers allowlist gate_mode"
 
 # {name} in any scalar setting is replaced by that setting's value. ONE pass, so a
@@ -291,6 +294,9 @@ cfg_load() {
 
   case "$CFG_gate_mode" in review|allowlist) : ;;
     *) echo "$path: gate_mode must be 'review' or 'allowlist', got '$CFG_gate_mode'" >&2; return 1 ;;
+  esac
+  case "$CFG_wharf_local_mount" in no|yes) : ;;
+    *) echo "$path: wharf_local_mount must be 'no' or 'yes', got '$CFG_wharf_local_mount'" >&2; return 1 ;;
   esac
   case "$CFG_small_cell" in ''|*[!0-9]*)
     echo "$path: small_cell must be an integer, got '$CFG_small_cell'" >&2; return 1 ;;

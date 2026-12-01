@@ -81,6 +81,14 @@ CONFIG_FILE <- "sync.conf"
   # host with no config behaves exactly as it did under the single key.
   wharf_local      = list(type = "chr",  default = "wharf"),
   wharf_bianca     = list(type = "chr",  default = "wharf"),
+  # T-50: "yes" says wharf_local is a MOUNT of Bianca's wharf (sshfs to
+  # bianca-sftp), so the workstation packs straight into Bianca's wharf and reads
+  # review bundles straight out of it, with no hand carry either way. It also
+  # makes pack_transfer.R --pack, stage_review.R and preflight.R refuse until the
+  # mount is live: an unmounted mount point is an ordinary empty local directory,
+  # and a bundle packed into it never reaches Bianca. Read only by the workstation
+  # tools and by postrun.R's closing message; move.sh never looks at it.
+  wharf_local_mount = list(type = "chr", default = "no"),
   manifest         = list(type = "chr",  default = "doc/FILE_MANIFEST.tsv"),
   archive_dir      = list(type = "chr",  default = "doc/manifest_archive"),
   log_dir          = list(type = "chr",  default = "archive/transfer_log"),
@@ -234,6 +242,8 @@ read_config <- function(path = CONFIG_FILE) {
         paste(slash, collapse = ", "))
   if (!(cfg$gate_mode %in% c("review", "allowlist")))
     bad("gate_mode must be 'review' or 'allowlist', got '", cfg$gate_mode, "'")
+  if (!(cfg$wharf_local_mount %in% c("no", "yes")))
+    bad("wharf_local_mount must be 'no' or 'yes', got '", cfg$wharf_local_mount, "'")
   if (cfg$small_cell < 1L) bad("small_cell must be >= 1, got ", cfg$small_cell)
   if (cfg$content_scan_max < 1L) bad("content_scan_max must be >= 1")
   if (cfg$backup_retention_days < 0L) bad("backup_retention_days must be >= 0 (0 = never purge)")
@@ -303,3 +313,93 @@ config_fingerprint <- function(cfg = read_config())
   paste0("track_dirs=", paste(cfg$track_dirs, collapse = ","),
          " push_dirs=", paste(cfg$push_dirs, collapse = ","),
          " small_cell=", cfg$small_cell)
+
+# --- T-50: is a mounted wharf actually mounted? -------------------------------
+# With wharf_local_mount = yes, wharf_local is meant to be a mount of Bianca's
+# wharf. When the mount is down, the mount point is an ordinary local directory:
+# it exists, it is writable, preflight's writability probe passes, and a bundle
+# packed into it never reaches Bianca. So "is it live" cannot be "does it exist".
+#
+# THE TEST: the wharf must be on a DIFFERENT filesystem from the project root. An
+# unmounted mount point sits on whatever disk holds the directory it was made in
+# -- on a workstation, nearly always the disk the project is on. A live sshfs
+# mount is its own filesystem. POSIX `df -P` names the filesystem, and its source
+# (user@bianca-sftp.uppmax.uu.se:...), on Linux and macOS alike. On Windows the
+# same question is asked of the VOLUME: an sshfs-win mount is its own drive letter
+# or UNC share, and a drive that is not mounted does not exist at all.
+#
+# What it does NOT check: that the mount is of the RIGHT wharf. The source is
+# printed so a person can see it; nothing compares it with uppmax_user or
+# naiss_project, because sshfs, sshfs-win and a test tmpfs all spell it
+# differently. Nor does it catch a mount point on a second LOCAL disk: that is a
+# different filesystem too, and it will read as live.
+#
+# Fails closed. When df cannot answer -- absent, or hung on a stale mount until
+# the timeout -- the state is "unknown", and every caller treats that as not live.
+
+# One `df -P` data line -> list(source, mount), or NULL. -P promises one line per
+# filesystem, never wrapped; the mount point is what follows the capacity column
+# ("12%", or "-" for a pseudo filesystem such as /proc). Kept apart from the call
+# so the parse is testable on any OS.
+.df_parse <- function(ln) {
+  re <- paste0("^(.*[^[:space:]])[[:space:]]+-?[0-9]+[[:space:]]+-?[0-9]+",
+               "[[:space:]]+-?[0-9]+[[:space:]]+([0-9]+%|-)[[:space:]]+(/.*)$")
+  m <- regmatches(ln, regexec(re, ln))[[1]]
+  if (length(m) != 4L) return(NULL)
+  list(source = m[2], mount = m[4])
+}
+
+# The filesystem holding p, from `df -P`, or NULL when df does not answer.
+# Bounded: a dead sshfs connection can hang anything that stats the mount.
+.df_fs <- function(p) {
+  out <- tryCatch(suppressWarnings(system2("df", c("-P", shQuote(p)), stdout = TRUE,
+                                           stderr = FALSE, timeout = 20)),
+                  error = function(e) NULL)
+  if (is.null(out)) return(NULL)
+  st <- attr(out, "status")
+  if (!is.null(st) && st != 0L) return(NULL)
+  if (length(out) < 2L) return(NULL)
+  .df_parse(out[length(out)])
+}
+
+# The volume a Windows path is on: "C:" or "//server/share", NA if neither.
+.win_volume <- function(p) {
+  p <- gsub("\\", "/", p, fixed = TRUE)
+  if (grepl("^[A-Za-z]:", p)) return(toupper(substr(p, 1L, 2L)))
+  m <- regmatches(p, regexec("^(//[^/]+/[^/]+)", p))[[1]]
+  if (length(m) == 2L) tolower(m[2]) else NA_character_
+}
+
+# list(state = "live" | "down" | "unknown", detail = one line for a person)
+wharf_mount_state <- function(p, root = ".") {
+  if (!dir.exists(p))
+    return(list(state = "down",
+                detail = paste0(p, " does not exist -- create the mount point and mount the wharf on it")))
+  if (.Platform$OS.type == "windows") {
+    vw <- .win_volume(normalizePath(p, winslash = "/", mustWork = FALSE))
+    vr <- .win_volume(normalizePath(root, winslash = "/", mustWork = FALSE))
+    if (is.na(vw) || is.na(vr))
+      return(list(state = "unknown", detail = paste0("cannot tell which volume ", p, " is on")))
+    if (identical(vw, vr))
+      return(list(state = "down",
+                  detail = paste0(p, " is on ", vw, ", the project's own volume, so nothing is mounted there")))
+    return(list(state = "live", detail = paste0(p, " is on its own volume, ", vw)))
+  }
+  w <- .df_fs(p)
+  r <- .df_fs(root)
+  if (is.null(w) || is.null(r))
+    return(list(state = "unknown",
+                detail = paste0("df -P did not say which filesystem ", p, " is on (a stale",
+                                " mount can hang it) -- unmount it and mount it again")))
+  if (identical(w$mount, r$mount))
+    return(list(state = "down",
+                detail = paste0(p, " is on the project's own filesystem (", w$mount,
+                                "), so nothing is mounted there")))
+  list(state = "live", detail = paste0(w$source, " mounted on ", w$mount))
+}
+
+# The refusal every workstation tool prints when a declared mount is not live.
+wharf_mount_refusal <- function(s) paste0(
+  "wharf_local_mount = yes in sync.conf, but the wharf is not mounted: ", s$detail, ".\n",
+  "  Mount Bianca's wharf there (README.md, \"Mounting the wharf\"), then run this again.\n",
+  "  Or set wharf_local_mount = no and carry bundles by hand, as before.")
