@@ -87,8 +87,8 @@ steps in the folder named below. Only the carrying steps and step 5 differ:
 | 7. carry home | `MyBianca` | `mkdir -p ../MyBiancaTest/wharf/from_bianca && cp -r ../wharf_bianca/from_bianca/<bundle-id> ../MyBiancaTest/wharf/from_bianca/` |
 | 8. verify and place | `MyBiancaTest` | none |
 
-(In step 1, type the pattern without the backslashes in front of the two `|`; they are
-only there so this table renders.)
+(Reading this file raw rather than on GitHub? In step 1 the two `|` in the pattern carry
+a backslash only so the table renders; type them without it.)
 
 What you should see, as on Bianca: step 4's dry run says `new 2   update 1`; step 6
 says `include 2   withheld 4   withheld-unnameable 2   gone 0`, and after the six
