@@ -65,7 +65,8 @@ works for trying things out, slower and weaker than the hosted models.
   [`ROADMAP.md`](ROADMAP.md), fork the repository, work on a branch in your fork, and open a pull request. New code
   goes in its track's folder (for example a Python port in `distributor/python/`, a router in `router/`). Point your
   coding agent at [`AGENTS.md`](AGENTS.md) first. Run [`prek`](https://prek.j178.dev) `install` once: it formats
-  and lints each commit as CI does.
+  and lints each commit as CI does. On Windows, keep LF line endings in your clone first (see
+  [`AGENTS.md`](AGENTS.md#conventions)), or prek's line-ending hook rewrites every file.
 - **You do not code:** the router needs people who know what is sensitive in their field (to label tasks), the
   guardrails track needs red-teamers who try to sneak fake IDs past the guards, and every track needs someone to say
   whether the result is usable.
