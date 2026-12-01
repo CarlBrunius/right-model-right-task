@@ -78,8 +78,6 @@ if (length(bad)) stop("unknown argument(s): ", paste(bad, collapse = " "))
 if (length(sif_arg) > 1L) stop("--with-sif given more than once")
 PACK    <- "--pack" %in% args
 SIF     <- if (length(sif_arg)) sub("^--with-sif=", "", sif_arg) else NULL
-if (!is.null(SIF) && (!file.exists(SIF) || dir.exists(SIF)))
-  stop("--with-sif: not a file: ", SIF)
 
 # Local authors these. results/ is deliberately absent -- see the header.
 PUSH_DIRS <- .SC_CFG$push_dirs
@@ -216,6 +214,7 @@ classify_push <- function(manifest = MANIFEST) {
 # --- pack ---------------------------------------------------------------------
 
 pack_transfer <- function(manifest = MANIFEST, pack = PACK, sif = SIF) {
+  if (!is.null(sif) && (!file.exists(sif) || dir.exists(sif))) halt("--with-sif: not a file: ", sif)
   cl   <- classify_push(manifest)
   base <- cl$base
   pay  <- cl$payload
@@ -422,23 +421,23 @@ pack_transfer <- function(manifest = MANIFEST, pack = PACK, sif = SIF) {
   SYNC_CONF_HASH <- config_file_hash()
   sif_hash <- if (!is.null(sif)) content_hash(sif, "binary")
 
+  # The image, if any, rides the payload's copy-and-verify loop.
+  src  <- c(pay$path, sif)
+  dsts <- c(flat, if (!is.null(sif)) SIF_NAME)
+  modes <- c(pay$mode, if (!is.null(sif)) "binary")
+  want <- c(pay$hash, sif_hash)
+
   dir.create(bdir, recursive = TRUE, showWarnings = FALSE)
   ok <- TRUE
-  for (i in seq_len(nrow(pay))) {
-    dst <- file.path(bdir, flat[i])
-    if (!file.copy(pay$path[i], dst)) { ok <- FALSE; break }
+  for (i in seq_along(src)) {
+    dst <- file.path(bdir, dsts[i])
+    if (!file.copy(src[i], dst)) { ok <- FALSE; break }
     # Verify what landed in the wharf, by the row's mode. A bundle that is corrupt
     # on arrival is indistinguishable from tampering, and move.sh would HALT on it
     # after the operator has already spent the transfer.
-    if (!identical(content_hash(dst, pay$mode[i]), pay$hash[i])) { ok <- FALSE; break }
+    if (!identical(content_hash(dst, modes[i]), want[i])) { ok <- FALSE; break }
   }
   if (!ok) { unlink(bdir, recursive = TRUE); halt("payload copy/verify failed; bundle removed") }
-  if (!is.null(sif) &&
-      (!file.copy(sif, file.path(bdir, SIF_NAME)) ||
-       !identical(content_hash(file.path(bdir, SIF_NAME), "binary"), sif_hash))) {
-    unlink(bdir, recursive = TRUE)
-    halt("could not copy a verified ", sif, " into the bundle; bundle removed")
-  }
 
   write_lf(place_txt, file.path(bdir, "PLACEMENT.tsv"))
   write_lf(c("path\told_hash\tmode",

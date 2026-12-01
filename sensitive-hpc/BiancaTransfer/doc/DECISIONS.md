@@ -2018,10 +2018,10 @@ It stays ahead only on hosts where `write` is skipped.
 
 **Proposed 2026-12-01, not yet agreed by the maintainer.** `pack_transfer.R --with-sif=PATH` copies an image into
 the bundle as `transfer.sif` and records `sif_hash` in `BUNDLE_META.tsv`.
-`move.sh` treats it as one more control file: both halves or neither (a META
-row without the file halts; a file without the row is a stray), the hash is
-checked in phase A, its size counts toward A5, and `retire_bundle` installs it
-as `log_dir/transfer.sif`, replacing the last one, so images do not pile up and
+`move.sh` allows it beside the control files (`is_control`): both halves or
+neither (a META row without the file halts; a file without the row is a stray),
+the hash is checked in phase A, its size counts toward A5, and `retire_bundle`
+installs it as `log_dir/transfer.sif`, replacing the last one, so images do not pile up and
 the path never changes. It never enters the tracked tree or the baseline.
 
 **Why a control file and not a payload.** A payload is placed into a push dir

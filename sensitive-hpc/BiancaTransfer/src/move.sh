@@ -252,6 +252,8 @@ cleanup() {
       [ -d "$ROOT/$d" ] || continue
       find "$ROOT/$d" -type f -name ".sync_tmp.$BUNDLE_ID.*" -exec rm -f {} + 2>/dev/null || true
     done
+    # ...and the container image's, staged beside its final place in log_dir.
+    rm -f -- "$LOG_ABS/.sync_tmp.$BUNDLE_ID.sif"
   fi
   # A rename() is atomic, so dest holds either its old bytes or its new bytes and
   # never a mixture -- a resumed run classifies it correctly either way.  This
@@ -727,15 +729,16 @@ tree_verify() {  # $1 = the epoch of the installed baseline
 # unlinking it here is safe, but there is no reason to spend that guarantee earlier
 # than the final step needs it.
 retire_bundle() {
-  local f REMAIN
+  local f REMAIN tmp
   # The container image is not archived per bundle: one copy at a fixed path,
   # replaced by the next, so images do not pile up and the path never changes.
+  # Phase A checked its hash; the copy is checked against it like the archive below.
   if [ -n "$M_SIF" ] && [ -f "$INBOUND/$SIF" ]; then
-    f="$LOG_ABS/.sync_tmp.$BUNDLE_ID.sif"
+    tmp="$LOG_ABS/.sync_tmp.$BUNDLE_ID.sif"
     mkdir -p -- "$LOG_ABS"
-    cp -- "$INBOUND/$SIF" "$f" || { rm -f -- "$f"; halt "could not copy $SIF into $LOG_REL/"; }
-    [ "$(hash_of "$f" binary)" = "$M_SIF" ] || { rm -f -- "$f"; halt "the copy of $SIF in $LOG_REL/ does not verify"; }
-    mv -f -- "$f" "$LOG_ABS/$SIF" || { rm -f -- "$f"; halt "could not install $LOG_REL/$SIF"; }
+    { cp -- "$INBOUND/$SIF" "$tmp" && cmp -s -- "$INBOUND/$SIF" "$tmp"; } ||
+      { rm -f -- "$tmp"; halt "could not copy a verified $SIF into $LOG_REL/"; }
+    mv -f -- "$tmp" "$LOG_ABS/$SIF" || { rm -f -- "$tmp"; halt "could not install $LOG_REL/$SIF"; }
     rm -f -- "$INBOUND/$SIF"
   fi
   for f in $(printf '%s\n' $CONTROL_FILES | grep -v '^move.sh$') move.sh; do
@@ -1049,8 +1052,9 @@ M_CAND_HASH="$(meta candidate_content_hash)"
 [ "$M_BUNDLE" = "$BUNDLE_ID" ] || halt "BUNDLE_META bundle_id ($M_BUNDLE) != bundle dir ($BUNDLE_ID)"
 
 # --- an optional container image (pack_transfer.R --with-sif) ------------------
-# Travels as one more control file; retire_bundle installs it in log_dir/, never
-# in the tracked tree. Both halves or neither: META vouches for the bytes.
+# Not a payload: retire_bundle installs it in log_dir/, never in the tracked tree.
+# Both halves or neither: META vouches for the bytes, and a transfer.sif it does
+# not vouch for is a stray.
 SIF="transfer.sif"
 M_SIF="$(meta sif_hash)"
 if [ -n "$M_SIF" ]; then
@@ -1060,9 +1064,15 @@ if [ -n "$M_SIF" ]; then
    META says : $M_SIF
    file is   : $H_SIF
    Re-carry the bundle in binary mode."
-  CONTROL_FILES="$CONTROL_FILES $SIF"
   say "  container    : $SIF, hash checked; installed as $LOG_REL/$SIF once placed"
 fi
+
+# May this file sit in the bundle beside the payload? The control files, and the
+# image when META vouches for it.
+is_control() {
+  case " $CONTROL_FILES " in *" $1 "*) return 0 ;; esac
+  [ -n "$M_SIF" ] && [ "$1" = "$SIF" ]
+}
 
 # --- T-02 config drift: the two hosts are meant to hold the same sync.conf -----
 # A difference is a WARN, never a halt, and it carries no direction ("copy theirs
@@ -1258,7 +1268,7 @@ for f in "$INBOUND"/* "$INBOUND"/.[!.]*; do
   b="$(basename -- "$f")"
   if [ -d "$f" ]; then STRAY="$STRAY
    (dir) $b"; continue; fi
-  case " $CONTROL_FILES " in *" $b "*) continue ;; esac
+  is_control "$b" && continue
   [ -n "${IS_FLAT[$b]:-}" ] && continue
   STRAY="$STRAY
    $b"
@@ -1645,7 +1655,7 @@ LEFT=""
 for f in "$INBOUND"/*; do
   [ -f "$f" ] || continue
   b="$(basename -- "$f")"
-  case " $CONTROL_FILES " in *" $b "*) continue ;; esac
+  is_control "$b" && continue
   LEFT="$LEFT $b"
 done
 [ -z "$LEFT" ] || halt "payload still in the wharf after a clean run:$LEFT"

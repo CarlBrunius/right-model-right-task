@@ -1734,6 +1734,22 @@ r32k <- run_move(R32k, BID, "--apply")
 expect(r32k$status == 0L && identical(rd(file.path(R32k, "archive/transfer_log/transfer.sif")), SIFB),
        paste("the re-run converges and installs the image -", r32k$out))
 
+# An interrupt between staging the image and installing it leaves no staged copy.
+R32i <- sif_scen("sif_int")
+mv32i <- file.path(R32i, "wharf/to_bianca", BID, "move.sh")
+s32i <- strsplit(rawToChar(rd(mv32i)), "\n", fixed = TRUE)[[1]]
+k32i <- grep('cp -- "$INBOUND/$SIF" "$tmp"', s32i, fixed = TRUE)
+expect(length(k32i) == 1L && endsWith(s32i[k32i[1]], "||"),
+       "fixture: found the line that stages the image, continued onto the next")
+# After the continuation line: between the two, the kill would become the || branch.
+wr(mv32i, lf(append(s32i, "kill -INT $$", after = k32i[1] + 1L)))
+i32i <- run_move(R32i, BID, "--apply", "--accept-new-placer")
+tmp32 <- list.files(file.path(R32i, "archive/transfer_log"), all.files = TRUE)
+expect(killed_by(i32i$status, 2L) && grepl("INTERRUPTED by SIGINT", i32i$out, fixed = TRUE),
+       paste("fixture: the run died of the interrupt -", i32i$status, i32i$out))
+expect(BID %in% tmp32 && !any(startsWith(tmp32, ".sync_tmp.")),
+       paste("the interrupted install leaves no staged image behind -", paste(tmp32, collapse = " ")))
+
 R32t <- sif_scen("sif_tampered")
 st <- file.path(R32t, "wharf/to_bianca", BID, "transfer.sif")
 wr(st, c(SIFB, as.raw(0x00)))
