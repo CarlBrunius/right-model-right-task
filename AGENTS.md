@@ -75,7 +75,8 @@ cd stage2/toy && Rscript tests/run_tests.R                                      
 
 Contributions: participants fork the repository and open pull requests; one roadmap item per pull request.
 Before committing, run `prek run --all-files` (formatting with prettier, file hygiene); CI runs the same hooks, the
-Node tests and the base R suites (`.github/workflows/ci.yml`).
+Node tests and the base R suites (`.github/workflows/lint.yml`, `.github/workflows/ci.yml`; a
+Markdown-only change skips the tests).
 
 The relay's tests never start the real opencode, Claude or notifier: they use the fakes in `relay/tests/fakes/`, and
 test mode refuses the real programs. The full suite takes a long time; run the file you changed first.
