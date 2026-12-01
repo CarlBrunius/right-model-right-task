@@ -1,0 +1,13 @@
+# BiancaTransfer's runtime: base R, bash, sha256sum, cmp and find for move.sh,
+# git for pack_transfer.R. The code itself still keeps to Bianca's floor
+# (R 3.6.0, bash 4.2); see AGENTS.md.
+name: transfer
+channels:
+  - conda-forge
+dependencies:
+  - conda-forge::r-base=4.5.3
+  - conda-forge::bash=5.3
+  - conda-forge::coreutils=9.12
+  - conda-forge::diffutils=3.12
+  - conda-forge::findutils=4.10.0
+  - conda-forge::git=2.56.1

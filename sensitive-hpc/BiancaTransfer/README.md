@@ -145,6 +145,34 @@ for Windows; on macOS, note that the shipped `/bin/bash` is 3.2 and always will
 be, so `move.sh` needs a newer one (`brew install bash`) — but only on the host
 that *receives* bundles. The Bianca side needs nothing that is not already there.
 
+## Running in a container
+
+`environment.yml` pins the runtime (R 4.5.3, bash, coreutils, diffutils, findutils,
+git); `conda.lock` pins every package. The tool stays in `src/` and travels in each
+bundle. Run any command above from the project root, inside one of:
+
+```bash
+# conda (linux-64)
+conda create -n transfer --file conda.lock && conda activate transfer
+
+# Apptainer or Singularity: a plain download, then check its hash
+curl -L -o transfer.sif https://community-cr-prod.seqera.io/docker/registry/v2/blobs/sha256/86/8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830/data
+sha256sum transfer.sif   # 8665f17e8757016aa9bba20718f30ffd6fb47cb42d41de32f8ef37d631e5b830
+apptainer exec transfer.sif Rscript src/pack_transfer.R
+
+# Docker: mount the project under its real name, which wd_local is checked against
+docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:/work/$(basename "$PWD")" -w "/work/$(basename "$PWD")" \
+  community.wave.seqera.io/library/transfer:fdfa0209ceedb536 Rscript src/pack_transfer.R
+```
+
+On Bianca, carry `transfer.sif` in once, in binary mode, and move it out of the wharf
+(`move.sh` halts on a loose file there) to a folder outside the tracked directories.
+Then: `apptainer exec -B /proj <folder>/transfer.sif bash src/move.sh`.
+
+Rebuild with [Wave](https://docs.seqera.io/wave): `wave --conda-file environment.yml --freeze`,
+plus `--singularity` for the `.sif`.
+
 ## Documentation
 
 - **`scenario/iris/README.md` — the worked example. Start here.** Three layers: the
@@ -176,6 +204,7 @@ Bianca.
 | `src/hash_util.R`, `src/manifest_io.R`, `src/bundle_util.R` | both | sha256 of raw bytes, the manifest format, the bundle layout |
 | `src/tests/` | — | the test suite: `Rscript src/tests/run_tests.R` from this folder, about 1,580 assertions, `0 failed` |
 | `sync.conf` | both | every setting, one byte-identical file on both hosts |
+| `environment.yml`, `conda.lock` | either | the runtime for a container or conda environment (see *Running in a container*) |
 | `doc/identifiers.tsv`, `doc/allowlist.tsv`, `doc/sensitivity_overrides.tsv` | — | the three policy files, shipped empty (see above) |
 | `scenario/iris/` | — | the worked example: `README.md` (the walkthrough), `LAPTOP.md` (no Bianca), the analysis scripts for two cycles, and the answer key in `reference/` |
 | `doc/` | — | `THREAT_MODEL.md`, `DECISIONS.md` (D1–D33), `TASKS.md` (the queue), `IRIS_SCENARIO.md` (how the example was designed) |
