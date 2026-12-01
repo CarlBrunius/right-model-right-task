@@ -45,8 +45,9 @@ usage() {
   echo "  --user        your plain UPPMAX username (the one you ssh with)"
   echo "  --project     your allocation, e.g. naiss2026-1-123"
   echo "  --local-dir   the new project folder on this computer; must be absent or empty"
-  echo "  --bianca-dir  the folder you will work in under /proj/<project>/ on Bianca"
-  echo "                (optional: wd_bianca may stay empty until you know it)"
+  echo "  --bianca-dir  the folder you will work in on Bianca: a name (created as"
+  echo "                /proj/<project>/<name>) or a full path (e.g. /proj/<project>/sub/<name>)."
+  echo "                Optional: wd_bianca may stay empty until you know it."
 }
 
 # --- arguments: --key=value or --key value ----------------------------------------
@@ -91,7 +92,28 @@ safe_token() {
 }
 safe_token --user "$U"
 safe_token --project "$P"
-[ -z "$WB" ] || safe_token --bianca-dir "$WB"
+
+# --bianca-dir: a name, or a full path on Bianca. wd_bianca in sync.conf is only a
+# LABEL compared with the folder you stand in (preflight), so it gets the last
+# component; a full path travels to install_bianca.sh as --target instead.
+WB_PATH=""
+case "$WB" in
+  "") : ;;
+  "~"*) halt "--bianca-dir '$WB': ~ would mean this computer's home, not Bianca's -- give the full path, e.g. /proj/$P/<folder>" ;;
+  /*)
+    case "$WB" in
+      *[!A-Za-z0-9._/-]*) halt "--bianca-dir '$WB' may hold only letters, digits, '.', '_', '-' and '/'" ;;
+      */../*|*/..|*/./*|*/.|*//*) halt "--bianca-dir '$WB': no '..', '.' or '//' in the path" ;;
+    esac
+    WB_PATH="${WB%/}"
+    WB="$(basename "$WB_PATH")"
+    safe_token "--bianca-dir's last folder" "$WB"
+    case "$WB_PATH" in
+      "/proj/$P/"*) : ;;
+      *) warn "--bianca-dir '$WB_PATH' is not under /proj/$P/ -- project files on Bianca normally live there." ;;
+    esac ;;
+  *) safe_token --bianca-dir "$WB" ;;
+esac
 
 # --- where the tool is copied FROM: the tree this script sits in --------------------
 SELF_DIR="$(cd "$(dirname "$0")" && pwd -P)" || halt "cannot resolve this script's folder"
@@ -178,6 +200,7 @@ done
 echo "  created  $DEST"
 echo "           analysis/ src/ ($n tool files) doc/ (3 empty policy files) results/ sync.conf"
 echo "           uppmax_user = $U, naiss_project = $P, wd_local = $WL, wd_bianca = ${WB:-(empty)}"
+[ -z "$WB_PATH" ] || echo "           Bianca folder: $WB_PATH (passed to install_bianca.sh as --target)"
 
 # --- preflight, in the new root ----------------------------------------------------------
 RS="${RSCRIPT:-}"
@@ -214,8 +237,9 @@ echo "  sftp> put -r src"
 echo "  sftp> put -r doc"
 echo "  sftp> put sync.conf"
 echo "  sftp> put install_bianca.sh"
+TGT=""; [ -z "$WB_PATH" ] || TGT=" --target=$WB_PATH"
 echo "then on Bianca:"
-echo "  bash ${WHARF_LINE#*wharf bianca: }/install_bianca.sh            # dry run"
-echo "  bash ${WHARF_LINE#*wharf bianca: }/install_bianca.sh --apply"
+echo "  bash ${WHARF_LINE#*wharf bianca: }/install_bianca.sh$TGT            # dry run"
+echo "  bash ${WHARF_LINE#*wharf bianca: }/install_bianca.sh$TGT --apply"
 echo "After that, install_bianca.sh in this folder can be deleted."
 exit 0

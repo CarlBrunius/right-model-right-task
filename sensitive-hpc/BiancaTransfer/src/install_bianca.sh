@@ -14,7 +14,8 @@
 #      that wharf_bianca resolves to THIS folder -- a wrong project id or username
 #      shows up here, before anything is written, not at move.sh's containment
 #      check two steps later;
-#   2. creates /proj/<naiss_project>/<wd_bianca>/ with the four tracked dirs and
+#   2. creates /proj/<naiss_project>/<wd_bianca>/ (or the full path given with
+#      --target=, whose last folder must be wd_bianca) with the four tracked dirs and
 #      COPIES (never mv: the wharf is another filesystem) src/, doc/, sync.conf in,
 #      verifying each copy byte for byte;
 #   3. removes what it uploaded from the wharf root, itself included -- the wharf
@@ -40,15 +41,18 @@ set -u
 
 halt() { printf 'HALT: %s\n' "$*" >&2; exit 2; }
 
-APPLY=0; PROJ_ROOT=""
+APPLY=0; PROJ_ROOT=""; TARGET_ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --apply) APPLY=1 ;;
     --proj-root=*) PROJ_ROOT="${1#*=}" ;;
+    --target=*) TARGET_ARG="${1#*=}" ;;
     -h|--help)
-      echo "usage: bash <wharf>/install_bianca.sh [--apply] [--proj-root=<dir>]"
+      echo "usage: bash <wharf>/install_bianca.sh [--apply] [--target=<full path>] [--proj-root=<dir>]"
       echo "  no flag      dry run: check everything, print the plan, write nothing"
       echo "  --apply      install, clear the wharf, run preflight, author epoch 1"
+      echo "  --target     install into this full path instead of /proj/<naiss_project>/<wd_bianca>;"
+      echo "               its last folder must be wd_bianca, and its parent must exist"
       echo "  --proj-root  use <dir> instead of /proj/<naiss_project> (laptop rehearsal)"
       exit 0 ;;
     *) halt "unknown argument: $1 (see --help)" ;;
@@ -82,14 +86,41 @@ WH_ABS="$(cd "$WH" 2>/dev/null && pwd -P)" ||
   halt "this script is in $WHARF, but sync.conf's wharf_bianca resolves to $WH_ABS. Check uppmax_user and naiss_project, or upload to the right wharf."
 
 # --- the target ---------------------------------------------------------------------------
-[ -n "$PROJ_ROOT" ] || PROJ_ROOT="/proj/$P"
-case "$PROJ_ROOT" in   # `--proj-root=~/x` arrives with a literal ~ (see install_local.sh)
-  "~")   PROJ_ROOT="$HOME" ;;
-  "~/"*) PROJ_ROOT="$HOME/${PROJ_ROOT#"~/"}" ;;
-  "~"*)  halt "--proj-root '$PROJ_ROOT': only ~/ (your own home) is understood -- give the full path" ;;
-esac
-[ -d "$PROJ_ROOT" ] || halt "$PROJ_ROOT does not exist -- is naiss_project right?"
-TARGET="$(cd "$PROJ_ROOT" && pwd -P)/$WB"
+# `--x=~/y` arrives with a literal ~ (see install_local.sh), so expand it here.
+tilde() {
+  case "$2" in
+    "~")   printf '%s' "$HOME" ;;
+    "~/"*) printf '%s' "$HOME/${2#"~/"}" ;;
+    "~"*)  halt "$1 '$2': only ~/ (your own home) is understood -- give the full path" ;;
+    *)     printf '%s' "$2" ;;
+  esac
+}
+if [ -n "$TARGET_ARG" ]; then
+  # A full path. wd_bianca stays the label preflight compares with the folder you
+  # stand in, so the path must END in it; and the parent must already exist, so a
+  # typo cannot quietly build a tree of new folders.
+  [ -z "$PROJ_ROOT" ] || halt "give --target or --proj-root, not both"
+  TARGET_ARG="$(tilde --target "$TARGET_ARG")" || exit 2
+  case "$TARGET_ARG" in
+    /*) : ;;
+    *) halt "--target '$TARGET_ARG' must be a full path, starting with /" ;;
+  esac
+  TARGET_ARG="${TARGET_ARG%/}"
+  [ "$(basename "$TARGET_ARG")" = "$WB" ] ||
+    halt "--target ends in '$(basename "$TARGET_ARG")' but sync.conf's wd_bianca is '$WB' -- they must match (re-run install_local.sh with --bianca-dir=$TARGET_ARG)"
+  TPARENT="$(dirname "$TARGET_ARG")"
+  [ -d "$TPARENT" ] || halt "$TPARENT does not exist -- create it first, or check the path"
+  TARGET="$(cd "$TPARENT" && pwd -P)/$WB"
+  case "$TARGET/" in
+    "/proj/$P/"*) : ;;
+    *) echo "  WARN  $TARGET is not under /proj/$P/ -- project files on Bianca normally live there." ;;
+  esac
+else
+  [ -n "$PROJ_ROOT" ] || PROJ_ROOT="/proj/$P"
+  PROJ_ROOT="$(tilde --proj-root "$PROJ_ROOT")" || exit 2
+  [ -d "$PROJ_ROOT" ] || halt "$PROJ_ROOT does not exist -- is naiss_project right?"
+  TARGET="$(cd "$PROJ_ROOT" && pwd -P)/$WB"
+fi
 case "$TARGET/" in "$WHARF"/*) halt "the target $TARGET is inside the wharf" ;; esac
 if [ -e "$TARGET" ]; then
   [ -d "$TARGET" ] || halt "$TARGET exists and is not a folder"

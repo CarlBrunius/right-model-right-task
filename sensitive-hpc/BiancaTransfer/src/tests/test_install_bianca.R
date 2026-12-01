@@ -149,4 +149,29 @@ expect(r5$status != 0L && grepl("HALT", r5$out, fixed = TRUE) && grepl("wd_bianc
        paste("an empty wd_bianca is a HALT naming it -", r5$out))
 expect(r5$status != 0L && untouched(B5), "and nothing is written")
 
+## --- 5. --target: a full path instead of /proj/<project>/<wd_bianca> ---------------
+tg <- function(b, path, ...) sh(c(file.path(b$wharf, "install_bianca.sh"), paste0("--target=", path), ...))
+B6 <- make_bianca("b6")
+DEEP <- file.path(B6$proj, "sub", "deeper"); dir.create(DEEP, recursive = TRUE)
+a6 <- tg(B6, file.path(DEEP, "bproj"), "--apply")
+expect(a6$status == 0L, paste("--target installs into the given full path -", a6$out))
+expect(file.exists(file.path(DEEP, "bproj", "doc/FILE_MANIFEST.tsv")),
+       "the project and its epoch 1 are at the target")
+expect(a6$status == 0L && !file.exists(B6$target), "and not at /proj/<project>/<wd_bianca>")
+expect_equal(ls_all(B6$wharf), "FILE_MANIFEST.tsv", "the wharf is cleared as usual")
+
+B7 <- make_bianca("b7")
+r7 <- tg(B7, file.path(B7$proj, "other_name"), "--apply")
+expect(r7$status != 0L && grepl("HALT", r7$out, fixed = TRUE) && grepl("wd_bianca", r7$out, fixed = TRUE),
+       paste("a --target whose last folder is not wd_bianca is a HALT -", r7$out))
+r7b <- tg(B7, file.path(B7$proj, "no_such_parent", "bproj"), "--apply")
+expect(r7b$status != 0L && grepl("HALT", r7b$out, fixed = TRUE) && grepl("does not exist", r7b$out, fixed = TRUE),
+       paste("so is one whose parent does not exist: a typo must not build new folders -", r7b$out))
+r7c <- tg(B7, "relative/bproj", "--apply")
+expect(r7c$status != 0L && grepl("HALT", r7c$out, fixed = TRUE),
+       paste("and a relative --target -", r7c$out))
+expect(r7$status != 0L && r7b$status != 0L && r7c$status != 0L && untouched(B7) &&
+         !dir.exists(file.path(B7$proj, "other_name")) && !dir.exists(file.path(B7$proj, "no_such_parent")),
+       "none of them writes anything")
+
 }

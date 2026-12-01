@@ -161,10 +161,11 @@ Setup is two commands (T-01), one per host:
 
 - **Workstation:** `bash src/install_local.sh --user=<uppmax-user> --project=<naiss-project> --local-dir=<new folder>
   --bianca-dir=<workdir>` creates a separate project root (a copy, not a clone, with empty policy files), fills in
-  `sync.conf`, runs preflight, and stages `install_bianca.sh` with the files to upload.
+  `sync.conf`, runs preflight, and stages `install_bianca.sh` with the files to upload. `<workdir>` is a name
+  (`/proj/<naiss-project>/<name>`) or a full path on Bianca; a full path is passed on as `--target=` below.
 - **Bianca:** upload `src/`, `doc/`, `sync.conf` and `install_bianca.sh` to the wharf (binary mode), then
   `bash <wharf>/install_bianca.sh` (dry run) and `--apply`: it checks the wharf matches `sync.conf`, installs into
-  `/proj/<naiss-project>/<workdir>/`, clears the wharf root, runs preflight and authors epoch 1, leaving
+  `/proj/<naiss-project>/<workdir>/` (or `--target=<full path>`), clears the wharf root, runs preflight and authors epoch 1, leaving
   `FILE_MANIFEST.tsv` in the wharf for the workstation to download.
 
 Tested on a laptop with folders playing the hosts; not yet run on Bianca itself. `scenario/iris/README.md` step 0

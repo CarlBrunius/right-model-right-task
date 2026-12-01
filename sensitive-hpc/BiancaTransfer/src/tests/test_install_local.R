@@ -191,4 +191,32 @@ expect(r7$status == 0L && identical(list.files(W7, all.files = TRUE, no.. = TRUE
 expect(r7b$status != 0L && grepl("HALT", r7b$out, fixed = TRUE),
        paste("~user/ is refused rather than guessed at -", r7b$out))
 
+## --- 8. --bianca-dir as a full path ---------------------------------------------
+# wd_bianca is a label (the folder name preflight compares with where you stand),
+# so a full path is split: its last folder becomes wd_bianca, and the whole path
+# is handed to install_bianca.sh as --target in the printed next step.
+D8 <- file.path(T0, "proj8")
+r8 <- run_inst(c("--user=testuser", "--project=naiss2099-1-1", paste0("--local-dir=", D8),
+                 "--bianca-dir=/proj/naiss2099-1-1/sub/btest"))
+expect(r8$status == 0L, paste("a full --bianca-dir path is accepted -", r8$out))
+expect_equal(C$read_config(file.path(D8, "sync.conf"))$wd_bianca, "btest",
+             "and wd_bianca is its last folder")
+expect(grepl("install_bianca.sh --target=/proj/naiss2099-1-1/sub/btest --apply", r8$out, fixed = TRUE),
+       paste("and the Bianca command carries the full path as --target -", r8$out))
+expect(r8$status == 0L && !grepl("not under /proj/", r8$out, fixed = TRUE),
+       "a path under /proj/<project>/ draws no warning")
+D8b <- file.path(T0, "proj8b")
+r8b <- run_inst(c("--user=testuser", "--project=naiss2099-1-1", paste0("--local-dir=", D8b),
+                  "--bianca-dir=/home/testuser/btest"))
+expect(r8b$status == 0L && grepl("not under /proj/naiss2099-1-1/", r8b$out, fixed = TRUE),
+       paste("a path outside /proj/<project>/ installs, with a warning -", r8b$out))
+D8c <- file.path(T0, "proj8c")
+r8c <- run_inst(c(ID[1:2], paste0("--local-dir=", D8c), "--bianca-dir=/proj/naiss2099-1-1/../x"))
+expect(r8c$status != 0L && grepl("HALT", r8c$out, fixed = TRUE),
+       paste("a path with '..' is refused -", r8c$out))
+r8d <- run_inst(c(ID[1:2], paste0("--local-dir=", D8c), "--bianca-dir=~/btest"))
+expect(r8d$status != 0L && grepl("HALT", r8d$out, fixed = TRUE) && grepl("Bianca", r8d$out, fixed = TRUE),
+       paste("and so is ~, which would mean this computer's home, not Bianca's -", r8d$out))
+expect(r8c$status != 0L && r8d$status != 0L && !dir.exists(D8c), "neither creates the local folder")
+
 }
