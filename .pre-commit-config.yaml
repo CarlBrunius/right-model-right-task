@@ -1,0 +1,26 @@
+# Byte-exact, generated and verbatim model-input files are never rewritten. Prettier's own scope is in .prettierignore.
+exclude: ^(distributor/relay/tests/testthat/fixtures/|distributor/renv/activate\.R|distributor/relay/prompts/|sensitive-hpc/BiancaTransfer/\.gitattributes)
+repos:
+  - repo: builtin
+    hooks:
+      # BiancaTransfer is a snapshot that follows its upstream; its docs quote program output verbatim.
+      - id: trailing-whitespace
+        exclude: ^sensitive-hpc/BiancaTransfer/
+      - id: end-of-file-fixer
+        exclude: ^sensitive-hpc/BiancaTransfer/
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-merge-conflict
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+      - id: detect-private-key
+  - repo: local
+    hooks:
+      - id: prettier
+        name: prettier
+        language: node
+        entry: prettier --write
+        types_or: [markdown, yaml, json, javascript]
+        additional_dependencies: [prettier@3.6.2]

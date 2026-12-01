@@ -5,7 +5,7 @@ hosts in Sweden, which are free but slower. In health research the data decide t
 model hosted in Sweden; personal data may go to no model at all. Today each of us makes that call by hand, every
 time.
 
-This repository is the starting point for a hackathon (SciLifeLab, *AI agents in life science*, 2026-12-01) that
+This repository is the starting point for a hackathon (SciLifeLab, _AI agents in life science_, 2026-12-01) that
 builds the missing pieces: **route** each task by who may see it, and **delegate** the work to whoever does it best.
 
 ```
@@ -20,12 +20,12 @@ builds the missing pieces: **route** each task by who may see it, and **delegate
 
 ## The four tracks
 
-| Track | Question | Status | Start here |
-|---|---|---|---|
-| 1 Router | Who may see this task? | **New**: the rules are written, nothing is built | [`router/`](router/README.md) |
-| 2 Distributor | Who should do the typing? | **In use** on one Windows machine, in R: port it | [`distributor/`](distributor/README.md) |
-| 3 Sensitive HPC | How do code and results cross into a secure cluster? | **In place** (BiancaTransfer): extend | [`sensitive-hpc/`](sensitive-hpc/README.md) |
-| 4 Guardrails | What stops an agent reading personal data? | **In place** on one machine (the opencode guard and the send gate are here; the Claude Code hook is described): extend | [`guardrails/`](guardrails/README.md) |
+| Track           | Question                                             | Status                                                                                                                 | Start here                                  |
+| --------------- | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| 1 Router        | Who may see this task?                               | **New**: the rules are written, nothing is built                                                                       | [`router/`](router/README.md)               |
+| 2 Distributor   | Who should do the typing?                            | **In use** on one Windows machine, in R: port it                                                                       | [`distributor/`](distributor/README.md)     |
+| 3 Sensitive HPC | How do code and results cross into a secure cluster? | **In place** (BiancaTransfer): extend                                                                                  | [`sensitive-hpc/`](sensitive-hpc/README.md) |
+| 4 Guardrails    | What stops an agent reading personal data?           | **In place** on one machine (the opencode guard and the send gate are here; the Claude Code hook is described): extend | [`guardrails/`](guardrails/README.md)       |
 
 What each track does now, next and later: [`ROADMAP.md`](ROADMAP.md). The slides from the day: [`slides/`](slides/).
 
@@ -34,12 +34,12 @@ What each track does now, next and later: [`ROADMAP.md`](ROADMAP.md). The slides
 Every track README starts with a "15-minute start": what to install, one thing to run or do, and what you should
 see. The quickest ones:
 
-| Track | Try this first | Needs |
-|---|---|---|
-| 1 Router | Label the six seed tasks in [`router/tasks_template.tsv`](router/tasks_template.tsv) yourself, then compare with a neighbour | nothing |
-| 2 Distributor | Read [`distributor/CODEMAP.md`](distributor/CODEMAP.md), then run the toy task's tests: `cd distributor/stage2/toy` and `Rscript tests/run_tests.R` | R |
-| 3 Sensitive HPC | The one-laptop iris walkthrough, [`sensitive-hpc/BiancaTransfer/scenario/iris/LAPTOP.md`](sensitive-hpc/BiancaTransfer/scenario/iris/LAPTOP.md) | R, bash 4 or newer, the mixOmics package (Bioconductor; a large install, start it first) |
-| 4 Guardrails | `node guardrails/try_gate.mjs`: the real send gate on a fake governed project | Node.js 22 or newer |
+| Track           | Try this first                                                                                                                                      | Needs                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| 1 Router        | Label the six seed tasks in [`router/tasks_template.tsv`](router/tasks_template.tsv) yourself, then compare with a neighbour                        | nothing                                                                                  |
+| 2 Distributor   | Read [`distributor/CODEMAP.md`](distributor/CODEMAP.md), then run the toy task's tests: `cd distributor/stage2/toy` and `Rscript tests/run_tests.R` | R                                                                                        |
+| 3 Sensitive HPC | The one-laptop iris walkthrough, [`sensitive-hpc/BiancaTransfer/scenario/iris/LAPTOP.md`](sensitive-hpc/BiancaTransfer/scenario/iris/LAPTOP.md)     | R, bash 4 or newer, the mixOmics package (Bioconductor; a large install, start it first) |
+| 4 Guardrails    | `node guardrails/try_gate.mjs`: the real send gate on a fake governed project                                                                       | Node.js 22 or newer                                                                      |
 
 ## Model access
 
@@ -64,7 +64,8 @@ works for trying things out, slower and weaker than the hosted models.
 - **You write code (by hand or with an agent):** pick a track, read its README, take an item from its "Now" list in
   [`ROADMAP.md`](ROADMAP.md), fork the repository, work on a branch in your fork, and open a pull request. New code
   goes in its track's folder (for example a Python port in `distributor/python/`, a router in `router/`). Point your
-  coding agent at [`AGENTS.md`](AGENTS.md) first.
+  coding agent at [`AGENTS.md`](AGENTS.md) first. Run [`prek`](https://prek.j178.dev) `install` once: it formats
+  and lints each commit as CI does.
 - **You do not code:** the router needs people who know what is sensitive in their field (to label tasks), the
   guardrails track needs red-teamers who try to sneak fake IDs past the guards, and every track needs someone to say
   whether the result is usable.
@@ -72,15 +73,15 @@ works for trying things out, slower and weaker than the hosted models.
 
 ## What is in this repository
 
-| Path | What |
-|---|---|
-| `router/` | The routing rules (classes a-d, decision order, blinding rules) and the plan for a router |
-| `distributor/` | llm-relay, a working delegation loop in R (Qwen through opencode writes, Claude Opus reviews), with its design documents, tests and results |
-| `sensitive-hpc/` | What BiancaTransfer does and the plan for this track; a copy of BiancaTransfer itself in `sensitive-hpc/BiancaTransfer/` |
-| `guardrails/` | An inventory of the guards in use and the plan to test them |
-| `slides/` | The pitch slide and the tracks deck |
-| `ROADMAP.md` | Now, next and later for each track |
-| `AGENTS.md` | Rules and entry points for coding agents (Claude Code, opencode, Codex, Cursor, ...) |
+| Path             | What                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `router/`        | The routing rules (classes a-d, decision order, blinding rules) and the plan for a router                                                   |
+| `distributor/`   | llm-relay, a working delegation loop in R (Qwen through opencode writes, Claude Opus reviews), with its design documents, tests and results |
+| `sensitive-hpc/` | What BiancaTransfer does and the plan for this track; a copy of BiancaTransfer itself in `sensitive-hpc/BiancaTransfer/`                    |
+| `guardrails/`    | An inventory of the guards in use and the plan to test them                                                                                 |
+| `slides/`        | The pitch slide and the tracks deck                                                                                                         |
+| `ROADMAP.md`     | Now, next and later for each track                                                                                                          |
+| `AGENTS.md`      | Rules and entry points for coding agents (Claude Code, opencode, Codex, Cursor, ...)                                                        |
 
 ## Status and honesty
 

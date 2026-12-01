@@ -1,0 +1,7 @@
+# Guard code: reformatting it is a guard change (AGENTS.md hard rule 3).
+distributor/guard/
+distributor/relay/node/
+guardrails/try_gate.mjs
+# Snapshot that follows its upstream.
+sensitive-hpc/BiancaTransfer/
+*.lock

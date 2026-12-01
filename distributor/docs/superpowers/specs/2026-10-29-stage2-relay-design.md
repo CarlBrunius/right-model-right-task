@@ -22,6 +22,7 @@ that changes the spec) stops that task and reaches him as a short briefing he ca
 session.
 
 Two facts shape everything (evidence: scratchpad analyses of 2026-10-29, summarised in section 12):
+
 - **The stages loop.** Specs and plans are revised after implementation starts in most of Carl's repos (in 22 of
   23 sessions that edited both docs and code, docs were edited again after code edits began). Backing up from
   implementation to plan, sometimes to spec, is the normal path, not an error.
@@ -37,6 +38,7 @@ when it can. Stage 2 must not rule this out.
 ## 2. Goals, non-goals, anti-goals
 
 **Goals (Stage 2)**
+
 1. A fixed R script runs one task headless from a task brief: plan -> plan review -> implementation -> scripted
    checks -> Opus review -> fix rounds -> done, with loops back to the plan, and stops for Carl when needed.
 2. Carl starts work where he already works (Claude Code), not in opencode, and never waits on Qwen.
@@ -51,6 +53,7 @@ results-stage loops (Carl running code on Bianca and pasting output back); revie
 second opinions (Gemini, Perplexity); Python tasks; anything run on Bianca.
 
 **Anti-goals** (would be failure even if it technically works):
+
 - Carl ends up sitting in opencode waiting on Qwen, or driving the pipeline by hand (today about half his turns).
 - A Qwen patch over a real design problem passes because nobody flagged it.
 - A briefing Carl must ask to have unpacked.
@@ -71,6 +74,7 @@ throughput, Carl's effort and governance gain.
 ## 4. Decisions from the interview (2026-10-29)
 
 Build now:
+
 1. **Scope covers spec, plan and implementation**, with loops between them; plan <-> implementation is the main
    loop. A results stage is kept open for later.
 2. **Front door: a script with thin entry points (option C).** The core is a plain command; Claude Code and
@@ -112,6 +116,7 @@ Build now:
     diff hunk of a file, whose content fingerprint is vouched is not a hit.
 
 Keep the door open (must not be ruled out; nothing built):
+
 - The **opencode triage front door** as Carl's eventual main entry point (section 1).
 - **Blinding for class (b)**, postponed by Carl. Design note for when it is built: a project's class is a
   **default for its packets, not a floor**. A packet may be classed lower than its project (Carl's example: a
@@ -123,13 +128,13 @@ Keep the door open (must not be ruled out; nothing built):
 - Results-stage loops, PR review of Jonas H's work, cross-model second opinions.
 - **Route, delegate, run: three roles kept apart** (Carl, 2026-11-05; from `NOTES-orchestrator.md` and the
   November 2026 flash talk "Orchestrating Claude and OpenLLM").
-  - *Route*: an opencode router (Qwen on OpenLLM, or a local model) proposes a task's sensitivity class, Carl
+  - _Route_: an opencode router (Qwen on OpenLLM, or a local model) proposes a task's sensitivity class, Carl
     confirms it, and the router starts a lane: the relay for work that isn't sensitive, Qwen with Carl reviewing for
     unpublished work, no model for personal data. Its job ends there; it never runs a lane's loop.
-  - *Delegate*: the orchestration proper. Claude decides what is built and which agent does what, writes or checks
+  - _Delegate_: the orchestration proper. Claude decides what is built and which agent does what, writes or checks
     the briefs and plans, and reviews the results; Qwen types. This holds whoever gave Claude the task (Carl or the
     router).
-  - *Run*: a script, the runner (this relay), carries the handovers between steps as paths and statuses, never
+  - _Run_: a script, the runner (this relay), carries the handovers between steps as paths and statuses, never
     contents, and applies the loop's fixed rules: exit codes, review verdicts, round counts, stops for Carl. It
     makes no judgment calls and spends no model quota. It moves off R after the Stage 2 trial.
   - To evaluate: how opencode starts headless agents (`opencode run`, its subagents) for the router.
@@ -165,6 +170,7 @@ Out of scope: discussing surprises with Qwen; running anything on Bianca.
 ## 6. Components
 
 ### 6.1 Entry points
+
 - **Core command**: `Rscript <llm-relay>/relay.R <subcommand>` with `start <brief>`, `continue <run>`,
   `status [run]`, `handover <run>` (stop and write a handover for Claude), `stop <run>`. `start` launches the run
   detached and returns at once.
@@ -172,14 +178,15 @@ Out of scope: discussing surprises with Qwen; running anything on Bianca.
   method of Carl's `sdd-local` skill (restate, sweep, filter, ask), writes the spec and the task brief, runs
   `relay start`, tells Carl the run id and ends. It never polls or orchestrates the run afterwards.
 - **opencode**: a command file `~/.config/opencode/commands/relay.md` that runs `relay start <brief>` (the
-  `!`cmd`` form, as verified for `/vouch`) on a brief that already exists (written by Carl or by the interview
-  session). Qwen never writes the brief's `class`. "Review what I have in opencode" is not an entry point yet; it
-  belongs to the triage front door. *(Claude's call.)*
+  `!`cmd``form, as verified for`/vouch`) on a brief that already exists (written by Carl or by the interview
+session). Qwen never writes the brief's `class`. "Review what I have in opencode" is not an entry point yet; it
+  belongs to the triage front door. _(Claude's call.)_
 - `relay start` launches the run fully detached (PowerShell `Start-Process`, output redirected), so the run
   survives the session that started it ending (to verify, section 9).
 - For the trial, Claude writes the 3 task briefs from the existing task specs; Carl glances over them.
 
 ### 6.2 Task brief
+
 A Markdown file with a short header of `key: value` lines, then free text. Fields:
 `id`, `repo` (source repo path), `base` (commit), `class` (only `a` accepted in Stage 2), `spec` (path in the
 repo, or "below"), `plan_stage` (`yes`/`no`), `test_command`, `lane` (`relay`), and free-text sections: goal,
@@ -187,7 +194,9 @@ done when, out of scope, stop and ask (situations where Qwen must stop and ask, 
 The brief is the only input the core needs; whichever front door wrote it does not matter to the core.
 
 ### 6.3 Run folder and workspace
+
 One run folder per task: `WORK\<run-id>\` holding
+
 - `ws\`: the workspace Qwen works in, a copy of `repo` at `base`;
 - `review\`: a separate snapshot repo the reviewer reads (as Stage 1: one commit per round, plus `.review\BRIEF.md`,
   `REPORT.md`, `DIFF.txt`, and `PLAN.md` for plan reviews); Qwen never writes here;
@@ -196,11 +205,12 @@ One run folder per task: `WORK\<run-id>\` holding
 - `spec\`: the spec the run works to, copied in at `start` as `spec-v1.md`; when Carl amends it, his discussion
   session writes `spec-v2.md` and so on there, and every later prompt uses the newest version;
 - `logs\`, `briefings\`, `answers\`, `state.json` (current step, round counters, session ids), `runs.tsv`.
-The workspace is a clean git copy of `repo` at `base`; the spec does not need to be committed in the source repo
-first. The closing summary lists spec changes for Carl to take into the real repo. *(Claude's call.)*
-The source repo is never written to. Nothing is pushed or committed outside the run folder.
+  The workspace is a clean git copy of `repo` at `base`; the spec does not need to be committed in the source repo
+  first. The closing summary lists spec changes for Carl to take into the real repo. _(Claude's call.)_
+  The source repo is never written to. Nothing is pushed or committed outside the run folder.
 
 ### 6.4 Steps and loops
+
 1. **Gate** (6.5) on the brief and the workspace.
 2. **Plan** (if `plan_stage: yes`): Qwen writes `PLAN.md` from the spec and the code.
 3. **Plan review**: Opus reviews the plan against the spec and the code. Verdicts: approved / revise plan /
@@ -209,13 +219,13 @@ The source repo is never written to. Nothing is pushed or committed outside the 
 5. **Scripted checks** (6.6). On failure, one free retry in the same Qwen session naming the failed checks
    (as Stage 1). If checks still fail after the retry, the round goes to the Opus review anyway, with the failures
    listed in the packet; only an empty diff or a missing report triggers a continuation (6.8) instead.
-   *(Claude's call.)*
+   _(Claude's call.)_
 6. **Review**: Opus reviews diff, brief, plan and report. Every finding is routed (6.7).
 7. **Fix round**: Qwen fixes the defects in the same session; checks; Opus re-review. At most 2 fix rounds per
    plan version (decision 11).
 8. **Sonnet takes over** after 2 fix rounds without approval: a headless Sonnet run (`claude -p --model sonnet
-   --effort high`) in the same workspace with the findings, under the allowlist of decision 13 (`--permission-mode
-   dontAsk` plus allowed tools: Read, Grep, Glob, edits inside the workspace, `Bash` limited to `Rscript` and
+--effort high`) in the same workspace with the findings, under the allowlist of decision 13 (`--permission-mode
+dontAsk` plus allowed tools: Read, Grep, Glob, edits inside the workspace, `Bash` limited to `Rscript` and
    `git`), with TEMP and `R_LIBS` redirected as for Qwen; the scripted checks then run as after a Qwen round; then
    one Opus review. If still not approved: a handover to Carl.
 9. **Plan revision** (from step 6, or from Qwen's own report): Qwen revises `PLAN.md`, Opus reviews the revision
@@ -228,7 +238,9 @@ Stops for Carl (pause this task only; other tasks keep running): any finding rou
 answer added to the next prompt.
 
 ### 6.5 Send gate
+
 Runs before **every** packet goes to Claude (each plan review, review, re-review, Sonnet takeover):
+
 1. **Personal-data check, local and deterministic**: the packet's files (brief, spec, plan, diff, report,
    findings) are scanned with the data guard's own `loadConfig()` and `scan()` from `guard/oc_data_guard.js`
    (imported read-only by a small Node wrapper). Files the reviewer may open beyond the packet are covered by the
@@ -240,18 +252,19 @@ Runs before **every** packet goes to Claude (each plan review, review, re-review
    ("this needs blinding / Carl's review / has no LLM route"); nothing is sent. ROUTING.md: "A scripted pipeline
    must refuse to send a (c) or (d) workspace to Claude."
 3. Log one row per packet: run, step, class, gate result.
-Class is attached to each packet, not only the run, so blinding and Qwen classification (section 4) slot in here
-later without changing the rest.
+   Class is attached to each packet, not only the run, so blinding and Qwen classification (section 4) slot in here
+   later without changing the rest.
 
 ### 6.6 Scripted checks (after every Qwen round)
+
 - The diff is not empty.
 - The test command runs, and fails no more tests than at `base`.
 - **No stray files at any depth**: untracked or new files anywhere in `ws\` outside an ignore list of
   tool-created entries (Stage 1's list plus R build output). Stage 1 checked only the top level; a 300 KB scratch
   diff cost a 1.26M-token review.
 - A final report exists, and the round was not cut by its cap (exit code of a timeout = failed check).
-- **Outside-world checks**, in two tiers *(Claude's call: Carl keeps working while runs go on, so checks on
-  things he also touches must not stop a run)*:
+- **Outside-world checks**, in two tiers _(Claude's call: Carl keeps working while runs go on, so checks on
+  things he also touches must not stop a run)_:
   - **stop the run** and brief Carl (not a Qwen retry): `guard\` in llm-relay changed (hash), the global opencode
     config or AGENTS.md changed (hash);
   - **warning** with timestamps, shown in the closing summary and the next briefing: Carl's R library changed
@@ -261,8 +274,9 @@ later without changing the rest.
   egress guard blocks (incident 4).
 
 ### 6.7 Opus reviews and routing of findings
+
 - Call: `claude -p` with `--model opus --effort high`, read-only tools (Read, Grep, Glob), `--permission-mode
-  dontAsk`, `--output-format stream-json --verbose` (usage and session id per call), working directory = the run's
+dontAsk`, `--output-format stream-json --verbose` (usage and session id per call), working directory = the run's
   `review\`, `CLAUDECODE` and `CLAUDE_CODE_ENTRYPOINT` unset, stdin from the null device. Same pattern as
   `quota_check/run_quota_check.sh`.
 - Code review prompt: `LT\multiagent\reviewer_test\review_prompt.md`, ported into this repo, plus a new section
@@ -272,8 +286,8 @@ later without changing the rest.
   - `carl`: needs Carl: a method or estimand question, an assumption the spec does not settle, a project fact only
     Carl can know, or a change to the spec. For each `carl` finding, the reviewer drafts the briefing text
     (6.9).
-  and the report ends with a machine-readable block: `VERDICT: approved | needs_fixes | revise_plan | needs_carl`.
-  Precedence when several apply: `needs_carl` > `revise_plan` > `needs_fixes`.
+    and the report ends with a machine-readable block: `VERDICT: approved | needs_fixes | revise_plan | needs_carl`.
+    Precedence when several apply: `needs_carl` > `revise_plan` > `needs_fixes`.
 - Plan review prompt: new, same structure: is the plan faithful to the spec, complete, feasible against the code;
   same routing tags and verdict block.
 - **More review, never less**: Qwen's report may contain a `## Questions for review` section. The script always
@@ -281,6 +295,7 @@ later without changing the rest.
   `carl`. Qwen cannot skip or shorten a review.
 
 ### 6.8 Caps and continuation
+
 - Qwen round cap (Stage 1: 150/90 min cut bughunt twice; retries finished in 7-57 min). A round that hits its cap
   is **continued** in the same session ("continue and finish with your report"), up to 2 continuations, before it
   counts as a failed check.
@@ -289,9 +304,11 @@ later without changing the rest.
 - Exact cap values are the builder's, recorded in the plan and tuned from the trial.
 
 ### 6.9 Briefings, handovers and the ping
+
 One format for every crossing between the relay, Carl and a Claude session (a surprise, a refused gate, the
 Sonnet-takeover failure, `relay handover`, the closing summary). A file in `briefings\`, in plain language, no
 undefined acronyms or internal labels:
+
 1. **Recap** (3-5 lines): the task, where the run stands, what happened since Carl last saw it.
 2. **The question or decision**, stated plainly.
 3. **Options**, each with a concrete example and what it costs if it is the wrong choice; the reviewer's
@@ -303,11 +320,12 @@ undefined acronyms or internal labels:
    from `review\`), marked as a backup.
 6. For a handover to Claude (lane switch): the state of the code (diff summary, tests), what was settled, what is
    open, and a starting prompt to take the task over, in the workspace or in the real repo.
-**Ping**: `%LOCALAPPDATA%\onboard-tools\toast.ps1 -Phone -Title "llm-relay" -Text <status>`: a desktop toast and an
-ntfy phone push. The text is status only (`run <id>: needs you (question)`), never content: the push goes through
-a third-party server in plain text.
+   **Ping**: `%LOCALAPPDATA%\onboard-tools\toast.ps1 -Phone -Title "llm-relay" -Text <status>`: a desktop toast and an
+   ntfy phone push. The text is status only (`run <id>: needs you (question)`), never content: the push goes through
+   a third-party server in plain text.
 
 ### 6.10 Rules for Qwen
+
 - Headless runs: every Qwen prompt starts with a short relay preamble (in this repo): stay inside `ws\`; write
   scratch files only in the run's `tmp\` and delete them; never touch files outside `ws\`, `guard\` or any config;
   end every round with a report (what changed, test results, open doubts); when something in the plan or spec
@@ -317,6 +335,7 @@ a third-party server in plain text.
   existing brief; never set or lower a brief's class; Qwen may ask for more review, never less.
 
 ### 6.11 Containment of Qwen (Stage 1 harness fixes)
+
 - TEMP/TMP point to the run's `tmp\` for every process (Stage 1: Qwen wrote to `%TEMP%\opencode` through the
   shell; `external_directory: deny` does not cover bash).
 - `R_LIBS` points to the run's `rlib\`, so installs land there; the fingerprint check catches any change to
@@ -328,14 +347,17 @@ a third-party server in plain text.
   detection is. Recorded as a risk (section 11).
 
 ### 6.12 Parallel runs
+
 Each task runs as its own detached R process. Qwen sessions run side by side, starts staggered about 20 s
 (opencode "database is locked"). Every Claude call (Opus or Sonnet) takes a machine-wide lock first, so Claude
 never runs in parallel; waiting time is logged. Three Qwen sessions stay under OpenLLM's 60 requests/min per user
 (to be confirmed in the trial; a 429 response is retried with back-off, not counted as a failure).
 
 ### 6.13 Measurement (the profile)
+
 Per run, `runs.tsv` gets one row per step: model, tokens (input, cache write, cache read, output) from each call's
 JSON, wall time, queue wait, outcome. Per task, a summary:
+
 - **Claude quota**: Opus and Sonnet tokens, weighted with Opus = 2.3 x Sonnet (quota check, 2026-10-29), counted
   as in decision 12; discussion-session tokens read from their Claude Code session logs. There is no Claude-only
   run of these tasks (decision 8), so Carl's stop rule (Claude tokens at or above the baseline) is reported as
@@ -349,6 +371,7 @@ JSON, wall time, queue wait, outcome. Per task, a summary:
 - **Pre-mortem signal**: after each task, Carl notes whether he would have wanted to pull it into Claude, and when.
 
 ## 7. Technology
+
 - R for the core (Carl, 2026-10-29), with llm-relay's own R library (renv), never Carl's. Few dependencies;
   `processx` (timeouts, detached processes on Windows) and `jsonlite` are the expected ones.
 - Node only for the data-guard scan wrapper (reuse, read-only).
@@ -360,6 +383,7 @@ JSON, wall time, queue wait, outcome. Per task, a summary:
 - Tests: `testthat`, in llm-relay's library. The guard keeps its own tests green.
 
 ## 8. Constraints
+
 - Never print or copy the OpenLLM key; never edit `~/.claude/hooks/llm-egress-guard.js` or
   `~/.claude/llm-egress-policy.json`; if the egress guard blocks, stop and say what.
 - Never touch Carl's R library; never write to the source repos.
@@ -370,6 +394,7 @@ JSON, wall time, queue wait, outcome. Per task, a summary:
 - `opencode run` and `claude -p` get stdin from the null device.
 
 ## 9. Facts to verify before relying on them (not checked yet)
+
 1. `claude --resume <session id>` reopens a session started with `claude -p`, interactively, when run from the
    same folder; the session id is in the stream-json output.
 2. A relay-specific `OPENCODE_CONFIG` is merged with the global config, so the data guard still loads.
@@ -383,19 +408,22 @@ JSON, wall time, queue wait, outcome. Per task, a summary:
    tested by trying a refused command.
 
 ## 10. Trial
+
 The 3 accepted tasks, all class (a), all R, side by side, each in its own run folder:
+
 1. MUVAR task 219: `run_folds()` does not restore `RNGkind()`. Spec: MUVAR
    `.planning/ISSUE-2026-09-23-rngkind-not-restored.md` (fix site `R/parallel.R`, platform-independent regression
    test). Base 8ae1ebd.
 2. BiancaTransfer T-38: print the line number of each content finding on the console only, never in a bundle.
 3. BiancaTransfer small-defects batch: T-12, T-11 (needs a choice: the brief says stop and ask, which exercises
    the briefing path), Qwentin task 93. Specs: BiancaTransfer `doc\TASKS.md`.
-All three run with the plan stage on, to exercise plan review and plan revision. Before the trial: one dry run on
-a toy task to check the whole path (gate, plan, review, briefing, continue, handover) without spending a real
-task. Afterwards Carl decides per task whether to take the result into the real repo, and the profile is written
-up as `stage2/RESULTS.md`.
+   All three run with the plan stage on, to exercise plan review and plan revision. Before the trial: one dry run on
+   a toy task to check the whole path (gate, plan, review, briefing, continue, handover) without spending a real
+   task. Afterwards Carl decides per task whether to take the result into the real repo, and the profile is written
+   up as `stage2/RESULTS.md`.
 
 ## 11. Known gaps and risks
+
 - **Pre-mortem (Carl):** Qwen's slowness makes Carl skip the relay and work in Claude directly. Mitigations: Carl
   never waits on Qwen (background runs), lanes per task, pull-into-Claude at any time; measured by the pre-mortem
   signal (6.13).
@@ -408,13 +436,14 @@ up as `stage2/RESULTS.md`.
   Opus session; Carl may switch.
 - The data guard is lenient by design (ID shapes, personnummer); the gate inherits its blind spots (rows without a
   recognisable ID, small cells).
-- **BiancaTransfer's detection fixtures** (decision 15). Residual gap: a vouched file that Qwen *edits* in the
+- **BiancaTransfer's detection fixtures** (decision 15). Residual gap: a vouched file that Qwen _edits_ in the
   workspace loses its vouch on Qwen's side (new content, unvouched path), so Qwen's next read of it through the
   read tool is replaced. The relay's gate still passes the diff if Qwen's added lines carry no hit (6.5). If Qwen
-  reports it cannot read a file it edited, the run stops with a briefing *(Claude's call)*; propagating vouches
+  reports it cannot read a file it edited, the run stops with a briefing _(Claude's call)_; propagating vouches
   to workspace paths is not built.
 
 ## 12. Evidence behind this design (2026-10-29, local scratchpad, not in git)
+
 - Planning-document revisions from git metadata: 27 spec/plan docs in 4 repos, median 1 revision after
   implementation started (range 0-6); post-creation edits are 35-80% of planning-doc edits per repo.
 - Carl's interventions from 165 interactive Claude Code sessions (1,482 typed turns, governed projects excluded):
@@ -423,6 +452,7 @@ up as `stage2/RESULTS.md`.
   method discussions with Opus 28/35, Fable 0.
 
 ## 13. Left to the builder
+
 File and function layout of the R core; the state machine's representation; exact cap and ceiling values; the
 stray-file ignore list; prompt wording (within 6.7, 6.9, 6.10); the toy task for the dry run; how the imputed
 baseline is computed for tasks with no Sonnet run (following Stage 1's method as closely as the data allow).
