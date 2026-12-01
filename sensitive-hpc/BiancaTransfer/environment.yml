@@ -2,7 +2,7 @@
 # find for move.sh, git for pack_transfer.R. src/run.sh runs the tools in it.
 #
 # After changing a pin, rebuild, then update conda.lock and the image references
-# in src/run.sh, README.md and .github/workflows/ci.yml:
+# in src/run.sh and README.md:
 #   wave --conda-file environment.yml --freeze -o json                 # Docker; gives its buildId
 #   wave --conda-file environment.yml --freeze --singularity           # .sif
 #   curl -s https://wave.seqera.io/v1alpha1/builds/<buildId>/condalock > conda.lock

@@ -5,6 +5,7 @@
 # USAGE (from the PROJECT ROOT):
 #   bash src/run.sh <tool> [args...]
 #   tool: preflight | sync_check | pack_transfer | postrun | stage_review | move | tests
+#   bash src/run.sh exec <command> [args...]   # any command, from any folder
 #
 # The engine is the first that works, in this order:
 #   1. apptainer or singularity, with BT_SIF (default archive/transfer_log/transfer.sif)
@@ -21,13 +22,14 @@ set -eu
 IMAGE="community.wave.seqera.io/library/transfer:fdfa0209ceedb536"
 SIF="${BT_SIF:-archive/transfer_log/transfer.sif}"
 
-usage() { sed -n '5,12p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '5,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 [ "$#" -ge 1 ] || usage
 tool="$1"; shift
 case "$tool" in
   preflight|sync_check|pack_transfer|postrun|stage_review) set -- Rscript "src/$tool.R" "$@" ;;
   move)  set -- bash src/move.sh "$@" ;;
   tests) set -- Rscript src/tests/run_tests.R "$@" ;;
+  exec)  [ "$#" -ge 1 ] || usage ;;
   *)     echo "run.sh: unknown tool '$tool'" >&2; usage ;;
 esac
 

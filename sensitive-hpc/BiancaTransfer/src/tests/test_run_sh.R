@@ -58,6 +58,10 @@ k <- run_in(nosif, fake_bin("conda"), "tests")
 expect(k$status == 0L && identical(k$out, "conda run --no-capture-output -n transfer Rscript src/tests/run_tests.R"),
        paste("with conda alone, the transfer environment runs the tool -", k$out))
 
+x <- run_in(nosif, fake_bin("conda"), "exec", "Rscript", "tests/run_tests.R")
+expect(x$status == 0L && identical(x$out, "conda run --no-capture-output -n transfer Rscript tests/run_tests.R"),
+       paste("exec runs any command in the container -", x$out))
+
 n <- run_in(nosif, fake_bin(character()), "preflight")
 expect(n$status == 1L && grepl("no container engine found", n$out, fixed = TRUE),
        paste("with no engine, run.sh refuses and says why -", n$out))
