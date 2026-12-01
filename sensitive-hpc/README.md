@@ -40,4 +40,5 @@ Add one row per approach you know of. Synthetic or public descriptions only.
 | Approach | Cluster or environment | Code in | Results out | Who reviews the output | Link |
 |---|---|---|---|---|---|
 | BiancaTransfer | UPPMAX Bianca (NAISS) | hash-checked bundle, dry run first | outbound gate (IDs, small counts, file types) + a person | the project owner | [`BiancaTransfer/`](BiancaTransfer/README.md) |
+| Facility-deployed pipelines | NGI Miarka (UPPMAX); offline except the deploy node | the facility deploys versioned pipelines, containers and references | DDS delivery to the data owner | the delivery responsible | [miarka-provision](https://github.com/NationalGenomicsInfrastructure/miarka-provision) |
 | | | | | | |
